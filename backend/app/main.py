@@ -10,10 +10,21 @@ from app.summarizer import summarize
 from app.database import Base, engine, get_db
 from app.flashcards import InvalidModelOutput, generate_flashcards
 from app.models import Deck, Flashcard, Chunk, Document
-from app.schemas import (DeckCreate, DeckOut, DocumentCreate, DocumentOut, SearchRequest, SearchResult)
+from app.schemas import (
+    DeckCreate,
+    DeckOut,
+    DocumentCreate,
+    DocumentOut,
+    SearchRequest,
+    SearchResult,
+    AskRequest,
+    AskResponse,
+    Source,
+    )
 from app.chunking import split_into_chunks
 from app.embedding import embed_passages
 from app.retrieval import search_chunks
+from app.qa import answer_question
 
 logger = logging.getLogger(__name__)
 
@@ -165,3 +176,51 @@ def search_document(document_id: int, body: SearchRequest, db: Session = Depends
         SearchResult(chunk_id=c.id, position=c.position, score=s, content=c.content)
         for c, s in results
     ]
+
+
+@app.post("/documents/{document_id}/ask", response_model=AskResponse)
+def ask_document(document_id: int, body: AskRequest, db: Session = Depends(get_db)):
+    if db.get(Document, document_id) is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Documento no encontrado.",
+        )
+
+    results = search_chunks(db, document_id, body.question, body.top_k)
+    
+    try:
+        answer = answer_question(body.question, [chunk for chunk, _ in results])
+    
+    except groq.RateLimitError:
+        raise HTTPException(
+            status_code=429,
+            detail="Límite de uso alcanzado. Inténtalo más tarde.",
+        )
+    
+    except groq.APIError:
+        logger.exception("Error al llamar a Groq.")
+        raise HTTPException(
+            status_code=502,
+            detail="Error al comunicarse con el servicio de IA.",
+        )
+
+    except InvalidModelOutput:
+        logger.exception("Respuesta no válida del modelo.")
+        raise HTTPException(
+            status_code=502,
+            detail="El modelo devolvió una respuesta no válida. Inténtalo de nuevo.",
+        )
+
+    return AskResponse(
+        answer=answer,
+        sources=[
+            Source(
+                number=i,
+                chunk_id=chunk.id,
+                position=chunk.position,
+                score=score,
+                content=chunk.content,
+            )
+            for i, (chunk, score) in enumerate(results, start=1)
+        ]
+    )

@@ -50,3 +50,21 @@ class SearchResult(BaseModel):
     position: int
     score: float
     content: str
+
+
+class AskRequest(BaseModel):
+    question: str = Field(min_length=3, max_length=500)
+    top_k: int = Field(default=4, ge=1, le=8)
+
+
+class Source(BaseModel):
+    number: int
+    chunk_id: int
+    position: int
+    score: float
+    content: str
+
+
+class AskResponse(BaseModel):
+    answer: str
+    sources: list[Source]
