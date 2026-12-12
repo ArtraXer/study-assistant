@@ -12,7 +12,7 @@ def get_model() -> TextEmbedding:
 
 
 def _prefix(kind: str) -> str:
-    # Los modelos e5 esperan "query: " o "passge: " delante del texto
+    # Los modelos e5 esperan "query: " o "passage: " delante del texto
     if "e5" in get_settings().embedding_model.lower():
         return f"{kind}: "
 

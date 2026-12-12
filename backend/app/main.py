@@ -151,7 +151,7 @@ def list_documents(db: Session = Depends(get_db)):
     return db.scalars(select(Document).order_by(Document.created_at.desc())).all()
 
 
-@app.get("/documents/{document_id}/search", response_model=list[SearchResult])
+@app.post("/documents/{document_id}/search", response_model=list[SearchResult])
 def search_document(document_id: int, body: SearchRequest, db: Session = Depends(get_db)):
     if db.get(Document, document_id) is None:
         raise HTTPException(
