@@ -82,6 +82,7 @@ def generate_deck(body: DeckCreate, db: Session = Depends(get_db)):
         )
     
     except groq.APIError:
+        logger.exception("Error al llamar a Groq.")
         raise HTTPException(
             status_code=502,
             detail="Error al comunicarse con el servicio de IA.",

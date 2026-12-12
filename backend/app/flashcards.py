@@ -20,11 +20,11 @@ class GeneratedCards(BaseModel):
 def build_system_prompt(num_cards: int) -> str:
     return (
         "Eres un asistente de estudio. A partir del texto del usuario, crea "
-        f"exactamente {num_cards} flashcards en el mismo idioma de texto. "
+        f"exactamente {num_cards} flashcards en el mismo idioma del texto. "
         "Cada una tiene una pregunta breve y una respuesta concisa. "
         "Usa solo información que aparezca en el texto. "
-        'Responde únicamente con JSON con esta forma: '
-        '{"flashcards:" [{"question": "...", "answer": "..."}]}'
+        "Responde únicamente con JSON con esta forma: "
+        '{"flashcards": [{"question": "...", "answer": "..."}]}'
     )
 
 
