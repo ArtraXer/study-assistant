@@ -28,6 +28,10 @@ class Flashcard(Base):
     deck_id: Mapped[int] = mapped_column(ForeignKey("decks.id"))
     question: Mapped[str] = mapped_column(Text)
     answer: Mapped[str] = mapped_column(Text)
+    ease_factor: Mapped[float] = mapped_column(default=2.5)
+    interval_days: Mapped[int] = mapped_column(default=0)
+    repetitions: Mapped[int] = mapped_column(default=0)
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     deck: Mapped["Deck"] = relationship(back_populates="flashcards")
 
 

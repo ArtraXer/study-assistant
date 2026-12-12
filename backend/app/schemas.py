@@ -15,6 +15,14 @@ class FlashcardOut(BaseModel):
     id: int
     question: str
     answer: str
+    ease_factor: float
+    interval_days: int
+    repetitions: int
+    due_at: datetime
+
+
+class ReviewRequest(BaseModel):
+    quality: int = Field(ge=0, le=5)
 
 
 class DeckOut(BaseModel):

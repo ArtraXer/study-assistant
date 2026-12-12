@@ -2,13 +2,16 @@ from fastapi import FastAPI, HTTPException, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from datetime import timedelta
 
 from app.summarizer import summarize
 from app.database import Base, engine, get_db
 from app.flashcards import generate_flashcards
-from app.models import Deck, Flashcard, Chunk, Document
+from app.models import Deck, Flashcard, Chunk, Document, utcnow
 from app.schemas import (
     DeckCreate,
+    FlashcardOut,
+    ReviewRequest,
     DeckOut,
     DocumentCreate,
     DocumentOut,
@@ -23,6 +26,7 @@ from app.embedding import embed_passages
 from app.retrieval import search_chunks
 from app.qa import answer_question
 from app.errors import register_error_handlers
+from app.spaced import ReviewState, next_state
 
 app = FastAPI(
     title="Study Assistant API",
@@ -96,6 +100,46 @@ def get_decks(deck_id: int, db: Session = Depends(get_db)):
         )
     
     return deck
+
+
+@app.get("/decks/{deck_id}/due", response_model=list[FlashcardOut])
+def due_flashchards(deck_id: int, db: Session = Depends(get_db)):
+    if db.get(Deck, deck_id) is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Mazo no encontrado.",
+        )
+
+    return db.scalars(
+        select(Flashcard)
+        .where(Flashcard.deck_id == deck_id, Flashcard.due_at <= utcnow())
+        .order_by(Flashcard.due_at)
+    ).all()
+
+
+@app.post("/flashcards/{flashcard_id}/review", response_model=FlashcardOut)
+def review_flashcard(flashcard_id: int, body: ReviewRequest, db: Session = Depends(get_db)):
+    card = db.get(Flashcard, flashcard_id)
+
+    if card is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Tarjeta no encontrado.",
+        )
+
+    new = next_state(
+        ReviewState(card.ease_factor, card.interval_days, card.repetitions),
+        body.quality,
+    )
+
+    card.ease_factor = new.ease_factor
+    card.interval_days = new.interval_days
+    card.repetitions = new.repetitions
+    card.due_at = utcnow() + timedelta(days=new.interval_days)
+
+    db.commit()
+    db.refresh(card)
+    return card
 
 
 @app.post("/documents", response_model=DocumentOut, status_code=201)

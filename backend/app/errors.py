@@ -12,7 +12,6 @@ logger = logging.getLogger(__name__)
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(groq.RateLimitError)
     async def rate_limit_handler(request: Request, exc: groq.RateLimitError):
-        logger.error("Respuesta no válida del modelo.", exc_info=exc)
         return JSONResponse(
             status_code=429,
             content={"detail": "Límite de uso alcanzado. Inténtalo más tarde."},
