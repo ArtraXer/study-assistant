@@ -52,3 +52,37 @@ export const askDocument = (documentId: number, question: string) =>
         method: "POST",
         body: JSON.stringify({ question }),
     });
+
+export interface Flashcard {
+    id: number;
+    question: string;
+    answer: string;
+    ease_factor: number;
+    interval_days: number;
+    repetitions: number;
+    due_at: string;
+}
+
+export interface Deck {
+    id: number;
+    title: string;
+    created_at: string;
+    flashcards: Flashcard[];
+}
+
+export const listDecks = () => request<Deck[]>("/decks");
+
+export const generateDeck = (title: string, text: string, numCards: number) =>
+    request<Deck>("/decks/generate", {
+        method: "POST",
+        body: JSON.stringify({ title, text, num_cards: numCards }),
+    });
+
+export const listDueFlashcards = (deckId: number) =>
+    request<Flashcard[]>(`/decks/${deckId}/due`);
+
+export const reviewFlashcard = (flashcardId: number, quality: number) =>
+    request<Flashcard>(`/flashcards/${flashcardId}/review`, {
+        method: "POST",
+        body: JSON.stringify({ quality }),
+    });

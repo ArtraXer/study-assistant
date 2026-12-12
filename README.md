@@ -126,8 +126,8 @@ Es una evaluación manual sobre un solo documento, no un benchmark. Una mejora p
 - [x] Pruebas automáticas
 - [x] Repetición espaciada (SM-2)
 - [x] Base del frontend conectada a la API
-- [ ] Pantalla: subir documentos y chatear con ellos
-- [ ] Pantalla: flashcards y repaso
+- [x] Pantalla: subir documentos y chatear con ellos
+- [x] Pantalla: flashcards y repaso
 - [ ] Subida de PDF
 - [ ] Autenticación y datos por usuario
 - [ ] Migraciones con Alembic

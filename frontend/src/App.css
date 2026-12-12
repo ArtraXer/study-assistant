@@ -83,3 +83,14 @@ blockquote {
 .chat-form input {
   flex: 1;
 }
+
+.tabs,
+.grades {
+  display: flex;
+  gap: 8px;
+}
+
+.tabs button,
+.grades button {
+  flex: 1;
+}
