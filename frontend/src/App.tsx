@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { DecksPage } from "./DecksPage";
-import { DocumentsPage } from "./DocumentPage";
+import { DocumentsPage } from "./DocumentsPage";
 import "./App.css";
 
 type Tab = "documents" | "decks";

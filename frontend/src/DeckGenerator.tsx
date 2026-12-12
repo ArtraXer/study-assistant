@@ -14,7 +14,7 @@ export function DeckGenerator({ onCreated }: Props) {
 
     async function handleSubmit(event: FormEvent) {
         event.preventDefault();
-        setLoading(false);
+        setLoading(true);
         setError(null);
 
         try {
