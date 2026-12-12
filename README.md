@@ -1,5 +1,7 @@
 # Study Assistant
 
+![CI](https://github.com/ArtraXer/study-assistant/actions/workflows/ci.yml/badge.svg)
+
 Aplicación que convierte tus apuntes en material de estudio: resúmenes, flashcards con repetición espaciada y preguntas y respuestas basadas en tus propios documentos, con citas del texto original.
 
 > Estado: backend completo; frontend en construcción.
