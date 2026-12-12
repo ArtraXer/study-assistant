@@ -9,8 +9,11 @@ from sqlalchemy.orm import Session
 from app.summarizer import summarize
 from app.database import Base, engine, get_db
 from app.flashcards import InvalidModelOutput, generate_flashcards
-from app.models import Deck, Flashcard
-from app.schemas import DeckCreate, DeckOut
+from app.models import Deck, Flashcard, Chunk, Document
+from app.schemas import (DeckCreate, DeckOut, DocumentCreate, DocumentOut, SearchRequest, SearchResult)
+from app.chunking import split_into_chunks
+from app.embedding import embed_passages
+from app.retrieval import search_chunks
 
 logger = logging.getLogger(__name__)
 
@@ -122,3 +125,43 @@ def get_decks(deck_id: int, db: Session = Depends(get_db)):
         )
     
     return deck
+
+
+@app.post("/documents", response_model=DocumentOut, status_code=201)
+def create_document(body: DocumentCreate, db: Session = Depends(get_db)):
+    pieces = split_into_chunks(body.text)
+    vectors = embed_passages(pieces)
+
+    document = Document(
+        title=body.title,
+        chunks=[
+            Chunk(position=i, content=piece, embedding=vec.astype("float32").tobytes()) 
+            for i, (piece, vec) in enumerate(zip(pieces, vectors))
+        ],
+    )
+
+    db.add(document)
+    db.commit()
+    db.refresh(document)
+    return document
+
+
+@app.get("/documents", response_model=list[DocumentOut])
+def list_documents(db: Session = Depends(get_db)):
+    return db.scalars(select(Document).order_by(Document.created_at.desc())).all()
+
+
+@app.get("/documents/{document_id}/search", response_model=list[SearchResult])
+def search_document(document_id: int, body: SearchRequest, db: Session = Depends(get_db)):
+    if db.get(Document, document_id) is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Documento no encontrado.",
+        )
+
+    results = search_chunks(db, document_id, body.query, body.top_k)
+    
+    return [
+        SearchResult(chunk_id=c.id, position=c.position, score=s, content=c.content)
+        for c, s in results
+    ]

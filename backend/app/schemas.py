@@ -24,3 +24,29 @@ class DeckOut(BaseModel):
     title: str
     created_at: datetime
     flashcards: list[FlashcardOut]
+
+
+class DocumentCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    text: str = Field(min_length=50, max_length=100_000)
+
+
+class DocumentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    created_at: datetime
+    num_chunks: int
+
+
+class SearchRequest(BaseModel):
+    query: str = Field(min_length=3, max_length=500)
+    top_k: int = Field(default=3, ge=1, le=10)
+
+
+class SearchResult(BaseModel):
+    chunk_id: int
+    position: int
+    score: float
+    content: str
