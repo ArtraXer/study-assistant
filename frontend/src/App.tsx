@@ -1,18 +1,53 @@
 import { useEffect, useState } from "react";
-
-const API_URL = "http://127.0.0.1:8000";
+import { listDocuments, type DocumentInfo } from "./api";
+import { Chat } from "./Chat";
+import { DocumentUpload } from "./DocumentUpload";
+import "./App.css"
 
 function App() {
-  const [status, setStatus] = useState("Comprobando...");
+  const [documents, setDocuments] = useState<DocumentInfo[]>([]);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch(`${API_URL}/health`)
-      .then((response) => response.json())
-      .then((data) => setStatus(data.status))
-      .catch(() => setStatus("Sin conexión con la API."));
+    listDocuments()
+      .then(setDocuments)
+      .catch(() => setError("No se pudo conectar con la API."));
   }, []);
 
-  return <h1>Study Assistant: API {status}</h1>
+  function handleCreated(document: DocumentInfo) {
+    setDocuments((previous) => [document, ...previous]);
+    setSelectedId(document.id);
+  }
+
+  return (
+    <main>
+      <h1>Study Assistant</h1>
+      {error && <p className="error">{error}</p>}
+
+      <DocumentUpload onCreated={handleCreated} />
+
+      <section className="card">
+        <h2>Tus documentos</h2>
+        {documents.length === 0 && <p>Todavía no has subido ninguno.</p>}
+        
+        <ul>
+          {documents.map((document) => (
+            <li key={document.id}>
+              <button
+                className={document.id === selectedId ? "selected" : ""}
+                onClick={() => setSelectedId(document.id)}
+              >
+                {document.title} ({document.num_chunks} fragmentos)
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {selectedId != null && <Chat key={selectedId} documentId={selectedId} />}
+    </main>
+  );
 }
 
 export default App;
