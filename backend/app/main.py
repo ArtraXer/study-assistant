@@ -1,6 +1,3 @@
-import logging
-import groq
-
 from fastapi import FastAPI, HTTPException, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -8,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.summarizer import summarize
 from app.database import Base, engine, get_db
-from app.flashcards import InvalidModelOutput, generate_flashcards
+from app.flashcards import generate_flashcards
 from app.models import Deck, Flashcard, Chunk, Document
 from app.schemas import (
     DeckCreate,
@@ -25,14 +22,14 @@ from app.chunking import split_into_chunks
 from app.embedding import embed_passages
 from app.retrieval import search_chunks
 from app.qa import answer_question
-
-logger = logging.getLogger(__name__)
+from app.errors import register_error_handlers
 
 app = FastAPI(
     title="Study Assistant API",
     description="API para resumir textos utilizando inteligencia artificial.",
     version="1.0.0"
 )
+register_error_handlers(app)
 
 Base.metadata.create_all(bind=engine)
 
@@ -65,49 +62,12 @@ def summarize_text(body: SummarizeRequest):
             detail="El texto no puede estar vacío."
         )
 
-    try:
-        result = summarize(body.text)
-
-    except groq.RateLimitError:
-        raise HTTPException(
-            status_code=429,
-            detail="Límite de uso alcanzado. Inténtalo más tarde.",
-        )
-
-    except groq.APIError:
-        logger.exception("Error al llamar a Groq.")
-        raise HTTPException(
-            status_code=502,
-            detail="Error al comunicarse con el servicio de IA."
-        )
-
-    return SummarizeResponse(summary=result)
+    return SummarizeResponse(summary=summarize(body.text))
 
 
 @app.post("/decks/generate", response_model=DeckOut, status_code=201)
 def generate_deck(body: DeckCreate, db: Session = Depends(get_db)):
-    try:
-        cards = generate_flashcards(body.text, body.num_cards)
-
-    except groq.RateLimitError:
-        raise HTTPException(
-            status_code=429,
-            detail="Límite de uso alcanzado. Inténtalo más tarde.",
-        )
-    
-    except groq.APIError:
-        logger.exception("Error al llamar a Groq.")
-        raise HTTPException(
-            status_code=502,
-            detail="Error al comunicarse con el servicio de IA.",
-        )
-
-    except InvalidModelOutput:
-        logger.exception("Respuesta no válida del modelo.")
-        raise HTTPException(
-            status_code=502,
-            detail="El modelo devolvió una respuesta no válida. Inténtalo de nuevo.",
-        )
+    cards = generate_flashcards(body.text, body.num_cards)
 
     deck = Deck(
         title=body.title,
@@ -187,29 +147,7 @@ def ask_document(document_id: int, body: AskRequest, db: Session = Depends(get_d
         )
 
     results = search_chunks(db, document_id, body.question, body.top_k)
-    
-    try:
-        answer = answer_question(body.question, [chunk for chunk, _ in results])
-    
-    except groq.RateLimitError:
-        raise HTTPException(
-            status_code=429,
-            detail="Límite de uso alcanzado. Inténtalo más tarde.",
-        )
-    
-    except groq.APIError:
-        logger.exception("Error al llamar a Groq.")
-        raise HTTPException(
-            status_code=502,
-            detail="Error al comunicarse con el servicio de IA.",
-        )
-
-    except InvalidModelOutput:
-        logger.exception("Respuesta no válida del modelo.")
-        raise HTTPException(
-            status_code=502,
-            detail="El modelo devolvió una respuesta no válida. Inténtalo de nuevo.",
-        )
+    answer = answer_question(body.question, [chunk for chunk, _ in results])
 
     return AskResponse(
         answer=answer,

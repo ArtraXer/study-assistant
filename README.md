@@ -15,3 +15,9 @@ Aplicación que convierte tus apuntes en material de estudio: resúmenes, flashc
     uvicorn app.main:app --reload
 
 Comprobación: abre http://127.0.0.1:8000/health y la documentación en http://127.0.0.1:8000/docs.
+
+
+## Cómo lanzar las pruebas unitarias
+
+    pip install -r requirements-dev.txt
+    pytest
