@@ -1,7 +1,12 @@
+import logging
+
+import groq
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from app.summarizer import summarize
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="Study Assistant API",
@@ -32,23 +37,26 @@ def health():
 
 @app.post("/summarize", response_model=SummarizeResponse)
 def summarize_text(body: SummarizeRequest):
-    try:
-        if not body.text.strip():
-            raise HTTPException(
-                status_code=400,
-                detail="El texto no puede estar vacío."
-            )
+    if not body.text.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="El texto no puede estar vacío."
+        )
 
+    try:
         result = summarize(body.text)
 
-        return SummarizeResponse(summary=result)
+    except groq.RateLimitError:
+        raise HTTPException(
+            status_code=429,
+            detail="Límite de uso alcanzado. Inténtalo más tarde.",
+        )
 
-    except HTTPException:
-        raise
-
-    except Exception as e:
-        print(f"ERROR AL RESUMIR: {type(e).__name__}: {e}")
+    except groq.APIError:
+        logger.exception("Error al llamar a Groq.")
         raise HTTPException(
             status_code=502,
             detail="Error al comunicarse con el servicio de IA."
         )
+
+    return SummarizeResponse(summary=result)
