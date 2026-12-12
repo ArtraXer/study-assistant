@@ -2,7 +2,7 @@
 
 Aplicación que convierte tus apuntes en material de estudio: resúmenes, flashcards con repetición espaciada y preguntas y respuestas basadas en tus propios documentos, con citas del texto original.
 
-> Estado: backend completo en desarrollo; frontend pendiente.
+> Estado: backend completo; frontend en construcción.
 
 ## Qué hace
 
@@ -116,6 +116,7 @@ Es una evaluación manual sobre un solo documento, no un benchmark. Una mejora p
 - No hay autenticación: todos los datos son compartidos.
 - Las tablas se crean con `create_all`, sin migraciones.
 - La búsqueda compara todos los fragmentos de un documento, así que no escala a colecciones enormes.
+- El frontend aún no cubre todas las funciones de la API.
 
 ## Hoja de ruta
 
@@ -124,7 +125,9 @@ Es una evaluación manual sobre un solo documento, no un benchmark. Una mejora p
 - [x] Chat con documentos y citas (RAG)
 - [x] Pruebas automáticas
 - [x] Repetición espaciada (SM-2)
-- [ ] Frontend
+- [x] Base del frontend conectada a la API
+- [ ] Pantalla: subir documentos y chatear con ellos
+- [ ] Pantalla: flashcards y repaso
 - [ ] Subida de PDF
 - [ ] Autenticación y datos por usuario
 - [ ] Migraciones con Alembic

@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException, Depends
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -33,7 +34,15 @@ app = FastAPI(
     description="API para resumir textos utilizando inteligencia artificial.",
     version="1.0.0"
 )
+
 register_error_handlers(app)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 Base.metadata.create_all(bind=engine)
 
@@ -103,7 +112,7 @@ def get_decks(deck_id: int, db: Session = Depends(get_db)):
 
 
 @app.get("/decks/{deck_id}/due", response_model=list[FlashcardOut])
-def due_flashchards(deck_id: int, db: Session = Depends(get_db)):
+def due_flashcards(deck_id: int, db: Session = Depends(get_db)):
     if db.get(Deck, deck_id) is None:
         raise HTTPException(
             status_code=404,
@@ -124,7 +133,7 @@ def review_flashcard(flashcard_id: int, body: ReviewRequest, db: Session = Depen
     if card is None:
         raise HTTPException(
             status_code=404,
-            detail="Tarjeta no encontrado.",
+            detail="Tarjeta no encontrada.",
         )
 
     new = next_state(
