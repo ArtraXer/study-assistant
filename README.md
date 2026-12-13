@@ -130,7 +130,7 @@ Es una evaluación manual sobre un solo documento, no un benchmark. Una mejora p
 - [x] Base del frontend conectada a la API
 - [x] Pantalla: subir documentos y chatear con ellos
 - [x] Pantalla: flashcards y repaso
-- [ ] Subida de PDF
+- [x] Subida de PDF
 - [ ] Autenticación y datos por usuario
 - [ ] Migraciones con Alembic
 - [ ] Despliegue con demo en línea

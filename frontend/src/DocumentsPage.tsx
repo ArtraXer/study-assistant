@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { listDocuments, type DocumentInfo } from "./api";
 import { Chat } from "./Chat";
 import { DocumentUpload } from "./DocumentUpload";
+import { PdfUpload } from "./PdfUpload";
 
 export function DocumentsPage() {
     const [documents, setDocuments] = useState<DocumentInfo[]>([]);
@@ -23,6 +24,7 @@ export function DocumentsPage() {
         <>
             {error && <p className="error">{error}</p>}
 
+            <PdfUpload onCreated={handleCreated} />
             <DocumentUpload onCreated={handleCreated} />
 
             <section className="card">

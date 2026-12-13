@@ -1,9 +1,10 @@
-from fastapi import FastAPI, HTTPException, Depends
+from fastapi import FastAPI, HTTPException, Depends, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from datetime import timedelta
+from pathlib import Path
 
 from app.summarizer import summarize
 from app.database import Base, engine, get_db
@@ -21,6 +22,7 @@ from app.schemas import (
     AskRequest,
     AskResponse,
     Source,
+    MAX_DOCUMENTS_CHARS
     )
 from app.chunking import split_into_chunks
 from app.embedding import embed_passages
@@ -28,6 +30,7 @@ from app.retrieval import search_chunks
 from app.qa import answer_question
 from app.errors import register_error_handlers
 from app.spaced import ReviewState, next_state
+from app.pdf import PdfExtractionError, extract_text
 
 app = FastAPI(
     title="Study Assistant API",
@@ -151,13 +154,15 @@ def review_flashcard(flashcard_id: int, body: ReviewRequest, db: Session = Depen
     return card
 
 
-@app.post("/documents", response_model=DocumentOut, status_code=201)
-def create_document(body: DocumentCreate, db: Session = Depends(get_db)):
-    pieces = split_into_chunks(body.text)
+MAX_PDF_BYTES = 10 * 1024 * 1024
+
+
+def store_document(db: Session, title: str, text: str) -> Document:
+    pieces = split_into_chunks(text)
     vectors = embed_passages(pieces)
 
     document = Document(
-        title=body.title,
+        title=title,
         chunks=[
             Chunk(position=i, content=piece, embedding=vec.astype("float32").tobytes()) 
             for i, (piece, vec) in enumerate(zip(pieces, vectors))
@@ -168,6 +173,57 @@ def create_document(body: DocumentCreate, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(document)
     return document
+
+
+@app.post("/documents", response_model=DocumentOut, status_code=201)
+def create_document(body: DocumentCreate, db: Session = Depends(get_db)):
+    return store_document(db, body.title, body.text)
+
+
+@app.post("/documents/upload", response_model=DocumentOut, status_code=201)
+def upload_document(
+    file: UploadFile = File(...),
+    title: str | None = Form(None),
+    db: Session = Depends(get_db),
+):
+    data = file.file.read(MAX_PDF_BYTES + 1)
+
+    if len(data) > MAX_PDF_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="El PDF supera el tamaño máximo de 10 MB.",
+        )
+
+    if not data.startswith(b"%PDF-"):
+        raise HTTPException(
+            status_code=415,
+            detail="Solo se admiten archivos PDF.",
+        )
+    
+    try:
+        text = extract_text(data)
+
+    except PdfExtractionError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=str(exc),
+        )
+
+    if len(text) < 50:
+        raise HTTPException(
+            status_code=422,
+            detail="El PDF tiene muy poco texto.",
+        )
+    
+    if len(text) > MAX_DOCUMENTS_CHARS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"El documento es demasiado largo (máximo {MAX_DOCUMENTS_CHARS} caracteres).",
+        )
+    
+    name = (title or Path(file.filename or "").stem or "Documento sin título")[:200]
+
+    return store_document(db, name, text)
 
 
 @app.get("/documents", response_model=list[DocumentOut])

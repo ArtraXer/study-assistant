@@ -21,8 +21,13 @@ export interface AskResponse {
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
+    const headers = 
+        options?.body instanceof FormData
+        ? undefined
+        : { "Content-Type": "application/json" };
+
     const response = await fetch(`${API_URL}${path}`, {
-        headers: { "Content-Type": "application/json" },
+        headers,
         ...options,
     });
 
@@ -86,3 +91,13 @@ export const reviewFlashcard = (flashcardId: number, quality: number) =>
         method: "POST",
         body: JSON.stringify({ quality }),
     });
+
+export const uploadDocument = (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    
+    return request<DocumentInfo>("/documents/upload", {
+        method: "POST",
+        body: form,
+    });
+};

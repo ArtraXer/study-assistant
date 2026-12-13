@@ -2,6 +2,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+MAX_DOCUMENTS_CHARS = 100_000
+
 
 class DeckCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
@@ -36,7 +38,7 @@ class DeckOut(BaseModel):
 
 class DocumentCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
-    text: str = Field(min_length=50, max_length=100_000)
+    text: str = Field(min_length=50, max_length=MAX_DOCUMENTS_CHARS)
 
 
 class DocumentOut(BaseModel):
