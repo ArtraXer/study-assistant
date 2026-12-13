@@ -6,6 +6,8 @@ Aplicación que convierte tus apuntes en material de estudio: resúmenes, flashc
 
 > Estado: backend completo; frontend en construcción.
 
+![Captura de la aplicación](docs/captura.png)
+
 ## Qué hace
 
 - **Resúmenes** de cualquier texto, en el idioma en que está escrito.
@@ -51,6 +53,7 @@ Necesitas Python 3.11 o superior y una clave de API de Groq.
     source .venv/bin/activate   # en Windows: .venv\Scripts\activate
     pip install -r requirements.txt
     cp .env.example .env        # en Windows: copy .env.example .env
+    alembic upgrade had
     uvicorn app.main:app --reload
 
 Después abre http://127.0.0.1:8000/docs para probar todos los endpoints.
@@ -69,20 +72,21 @@ Edita `backend/.env`:
 
 ## Endpoints
 
-| Método | Ruta                      | Descripción                                                  |
-| ------ | ------------------------- | ------------------------------------------------------------ |
-| GET    | `/`                       | Ruta principal de la API                                     |
-| GET    | `/health`                 | Comprobaciónde estado                                        |
-| POST   | `/summarize`              | Resume un texto                                              |
-| POST   | `/decks/generate`         | Genera flashcards a partir de un texto y las guarda          |
-| GET    | `/decks`                  | Lista los mazos                                              |
-| GET    | `/decks/{id}`             | Devuelve un mazo con sus tarjetas                            |
-| GET    | `/decks/{id}/due`         | Tarjetas que toca repasar ahora                              |
-| POST   | `/flashcards/{id}/review` | Registra un repaso (calidad de 0 a 5)                        |
-| POST   | `/documents`              | Sube un documento: lo divide, calcula embeddings y lo guarda |
-| GET    | `/documents`              | Lista los documentos                                         |
-| POST   | `/documents/{id}/search`  | Devuelve los fragmentos más parecidos a una consulta         |
-| POST   | `/documents/{id}/ask`     | Responde una pregunta con citas de los fragmentos usados     |
+| Método | Ruta                      | Descripción                                                                    |
+| ------ | ------------------------- | ------------------------------------------------------------------------------ |
+| GET    | `/`                       | Ruta principal de la API                                                       |
+| GET    | `/health`                 | Comprobaciónde estado                                                          |
+| POST   | `/summarize`              | Resume un texto                                                                |
+| POST   | `/decks/generate`         | Genera flashcards a partir de un texto y las guarda                            |
+| GET    | `/decks`                  | Lista los mazos                                                                |
+| GET    | `/decks/{id}`             | Devuelve un mazo con sus tarjetas                                              |
+| GET    | `/decks/{id}/due`         | Tarjetas que toca repasar ahora                                                |
+| POST   | `/flashcards/{id}/review` | Registra un repaso (calidad de 0 a 5)                                          |
+| GET    | `/documents`              | Lista los documentos                                                           |
+| POST   | `/documents`              | Sube un documento: lo divide, calcula embeddings y lo guarda                   |
+| POST   | `/documents/upload`       | Sube un PDF (hasta 10 MB), extrae su texto y lo procesa igual que un documento |
+| POST   | `/documents/{id}/search`  | Devuelve los fragmentos más parecidos a una consulta                           |
+| POST   | `/documents/{id}/ask`     | Responde una pregunta con citas de los fragmentos usados                       |
 
 ## Pruebas
 
@@ -114,7 +118,7 @@ Es una evaluación manual sobre un solo documento, no un benchmark. Una mejora p
 
 ## Limitaciones conocidas
 
-- Solo admite texto plano, sin PDF.
+- Los PDF escaneados (imágenes) no se pueden leer, porque no hay OCR.
 - No hay autenticación: todos los datos son compartidos.
 - Las tablas se crean con `create_all`, sin migraciones.
 - La búsqueda compara todos los fragmentos de un documento, así que no escala a colecciones enormes.

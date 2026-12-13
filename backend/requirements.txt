@@ -7,3 +7,4 @@ fastembed==0.9.1
 numpy==2.5.5
 pypdf==7.3.1
 python-multipart==0.0.34
+alembic==1.20.1

@@ -7,7 +7,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from app.summarizer import summarize
-from app.database import Base, engine, get_db
+from app.database import get_db
 from app.flashcards import generate_flashcards
 from app.models import Deck, Flashcard, Chunk, Document, utcnow
 from app.schemas import (
@@ -46,8 +46,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-Base.metadata.create_all(bind=engine)
 
 
 class SummarizeRequest(BaseModel):
