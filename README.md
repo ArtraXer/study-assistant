@@ -52,7 +52,7 @@ flowchart LR
 
     backend/    API en FastAPI, lógica de IA, migraciones y pruebas
     frontend/   Interfaz en React
-    docs/       Capturas
+    docs/       Capturas y un PDF de ejemplo
 
 ## Cómo ejecutarlo
 
@@ -60,7 +60,7 @@ Hacen falta dos terminales y Node.js para lanzar los servicios.
 
 ### Backend
 
-Necesitas Python 3.11 o superior y una clave de API de Groq.
+Necesitas Python 3.14 (la versión con la que se desarrolla y se prueba en CI) y una clave de API de Groq, que puedes crear en https://console.groq.com.
 
     cd backend
     python -m venv .venv
@@ -141,7 +141,7 @@ Las pruebas no llaman a Groq ni descargan modelos: la lógica propia (división 
 
 ## Evaluación
 
-Probé el chat con un documento de apuntes propios y tres tipos de pregunta:
+Probé el chat con el PDF de `docs/ejemplo` y con apuntes propios, con tres tipos de pregunta:
 
 | Caso                                        | Resultado                                             |
 | ------------------------------------------- | ----------------------------------------------------- |
@@ -156,7 +156,7 @@ Es una evaluación manual sobre un solo documento, no un benchmark. Una mejora p
 - Los PDF escaneados (imágenes) no se pueden leer, porque no hay OCR.
 - No hay autenticación: todos los datos son compartidos.
 - La búsqueda compara todos los fragmentos de un documento, así que no escala a colecciones enormes.
-- El frontend aún no cubre todas las funciones de la API.
+- El frontend no tiene pantalla para resúmenes ni para la búsqueda de fragmentos; esas funciones solo están en la API.
 
 ## Hoja de ruta
 
