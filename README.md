@@ -4,7 +4,7 @@
 
 Aplicación que convierte tus apuntes en material de estudio: resúmenes, flashcards con repetición espaciada y preguntas y respuestas basadas en tus propios documentos, con citas del texto original.
 
-> Estado: backend completo; frontend en construcción.
+> Estado: funcional en local. Próximos pasos: autenticación y despliegue.
 
 ![Captura de la aplicación](docs/captura.png)
 
@@ -14,12 +14,13 @@ Aplicación que convierte tus apuntes en material de estudio: resúmenes, flashc
 - **Flashcards** generadas automáticamente a partir de tus apuntes y guardadas en una base de datos.
 - **Repetición espaciada** (algoritmo SM-2, el que inspiró a Anki): cada tarjeta sabe cuándo toca repasarla.
 - **Chat con tus documentos (RAG)**: haces una pregunta, la app recupera los fragmentos más relevantes y el modelo responde citándolos. Si la respuesta no está en los apuntes, lo dice.
+- **Subida de PDF**: extrae el texto de tus apuntes en PDF y los convierte en un documento consultable.
 
 ## Cómo funciona
 
 ```mermaid
 flowchart LR
-    A[Texto del documento] --> B[División en fragmentos]
+    A[Texto o PDF] --> B[División en fragmentos]
     B --> C[Embeddings locales]
     C --> D[(SQLite)]
     Q[Pregunta] --> E[Embedding de la pregunta]
@@ -35,16 +36,29 @@ flowchart LR
 
 ## Stack
 
-| Capa               | Tecnología                           |
-| ------------------ | ------------------------------------ |
-| API                | FastAPI, Pydantic                    |
-| Base de datos      | SQLite con SQLAlchemy 2.0            |
-| Modelo de lenguaje | Groq (nivel gratuito)                |
-| Embeddings         | fastembed (ONNX, local, sin PyTorch) |
-| Búsqueda           | NumPy, similitud del coseno          |
-| Pruebas            | pytest                               |
+| Capa                 | Tecnología                           |
+| -------------------- | ------------------------------------ |
+| API                  | FastAPI, Pydantic                    |
+| Base de datos        | SQLite con SQLAlchemy 2.0            |
+| Modelo de lenguaje   | Groq (nivel gratuito)                |
+| Embeddings           | fastembed (ONNX, local, sin PyTorch) |
+| Búsqueda             | NumPy, similitud del coseno          |
+| Pruebas              | pytest                               |
+| Migraciones          | Alembic                              |
+| Frontend             | React, TypeScript, Vite              |
+| Integración continua | GitHub Actions                       |
+
+## Estructura del repositorio
+
+    backend/    API en FastAPI, lógica de IA, migraciones y pruebas
+    frontend/   Interfaz en React
+    docs/       Capturas
 
 ## Cómo ejecutarlo
+
+Hacen falta dos terminales y Node.js para lanzar los servicios.
+
+### Backend
 
 Necesitas Python 3.11 o superior y una clave de API de Groq.
 
@@ -53,12 +67,20 @@ Necesitas Python 3.11 o superior y una clave de API de Groq.
     source .venv/bin/activate   # en Windows: .venv\Scripts\activate
     pip install -r requirements.txt
     cp .env.example .env        # en Windows: copy .env.example .env
-    alembic upgrade had
+    alembic upgrade head
     uvicorn app.main:app --reload
 
 Después abre http://127.0.0.1:8000/docs para probar todos los endpoints.
 
 La primera petición que genere embeddings descarga el modelo, así que tarda más. Las siguientes no.
+
+### Frontend
+
+    cd frontend
+    npm install
+    npm run dev
+
+La interfaz queda en http://localhost:5173. El backend solo acepta peticiones desde ese origen.
 
 ### Configuración
 
@@ -70,12 +92,23 @@ Edita `backend/.env`:
 | `GROQ_MODEL`      | Modelo de Groq a usar, por ejemplo, `openai/gpt-oss-20b`                                                    |
 | `EMBEDDING_MODEL` | Modelo multilingüe de fastembed, por ejemplo, `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` |
 
+## Probarlo en un minuto
+
+En [`docs/ejemplo/apuntes-de-prueba.pdf`](docs/ejemplo/apuntes-de-prueba.pdf) hay un PDF de ejemplo con cuatro temas (fotosíntesis, ciclo del agua, Revolución Francesa y sistema solar).
+
+1. Con el backend y el frontend en marcha, abre http://localhost:5173 y sube el PDF en la pestaña **Documentos**.
+2. Prueba estas preguntas:
+   - _¿Dónde ocurre el ciclo de Calvin?_ La respuesta está en el texto.
+   - _¿Qué planeta tiene más calor?_ Está en el texto con otras palabras: comprueba que busca por significado.
+   - _¿Cuántos habitantes tiene Madrid?_ No está en los apuntes: debe decir que no aparece, sin inventar.
+3. En la pestaña **Flashcards**, pega un fragmento del PDF y genera un mazo para probar el repaso.
+
 ## Endpoints
 
 | Método | Ruta                      | Descripción                                                                    |
 | ------ | ------------------------- | ------------------------------------------------------------------------------ |
 | GET    | `/`                       | Ruta principal de la API                                                       |
-| GET    | `/health`                 | Comprobaciónde estado                                                          |
+| GET    | `/health`                 | Comprobación de estado                                                         |
 | POST   | `/summarize`              | Resume un texto                                                                |
 | POST   | `/decks/generate`         | Genera flashcards a partir de un texto y las guarda                            |
 | GET    | `/decks`                  | Lista los mazos                                                                |
@@ -90,6 +123,7 @@ Edita `backend/.env`:
 
 ## Pruebas
 
+    cd backend
     pip install -r requirements-dev.txt
     pytest
 
@@ -103,6 +137,7 @@ Las pruebas no llaman a Groq ni descargan modelos: la lógica propia (división 
 - **Errores de Groq centralizados.** Un único módulo traduce los fallos del proveedor a respuestas HTTP (429 y 502), y los endpoints quedan sin `try/except` repetidos.
 - **SM-2 como función pura.** El algoritmo no depende de la base de datos, y por eso tiene sus propias pruebas unitarias.
 - **El prompt prohíbe inventar.** Se le indica al modelo que responda solo con los fragmentos y que diga si la respuesta no aparece.
+- **Migraciones con Alembic.** El esquema evoluciona con migraciones versionadas en lugar de recrear las tablas, lo que permite añadir columnas (por ejemplo, usuarios) sin perder datos. En SQLite se usa el modo _batch_, porque no permite modificar tablas directamente.
 
 ## Evaluación
 
@@ -120,7 +155,6 @@ Es una evaluación manual sobre un solo documento, no un benchmark. Una mejora p
 
 - Los PDF escaneados (imágenes) no se pueden leer, porque no hay OCR.
 - No hay autenticación: todos los datos son compartidos.
-- Las tablas se crean con `create_all`, sin migraciones.
 - La búsqueda compara todos los fragmentos de un documento, así que no escala a colecciones enormes.
 - El frontend aún no cubre todas las funciones de la API.
 
@@ -136,9 +170,9 @@ Es una evaluación manual sobre un solo documento, no un benchmark. Una mejora p
 - [x] Pantalla: flashcards y repaso
 - [x] Subida de PDF
 - [ ] Autenticación y datos por usuario
-- [ ] Migraciones con Alembic
+- [x] Migraciones con Alembic
 - [ ] Despliegue con demo en línea
-- [ ] Integración continua con GitHub Actions
+- [x] Integración continua con GitHub Actions
 
 ## Licencia
 
