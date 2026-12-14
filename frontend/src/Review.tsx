@@ -165,7 +165,7 @@ export function Review({ deckId }: Props) {
 
                 <div className="completed-stat">
                     <strong>{totalCards}</strong>
-                    <span>tarjetas completadas</span>
+                    <span>{totalCards === 1 ? "tarjeta" : "tarjetas"} completadas</span>
                 </div>
             </section>
         );

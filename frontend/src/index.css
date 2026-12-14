@@ -1,7 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
-
 :root {
-  font-family: 'Inter', 'DM Sans', sans-serif;
+  font-family: 'Inter', sans-serif;
   color: #e8eaf2;
   background: #0b1020;
   font-synthesis: none;
@@ -49,7 +47,7 @@ body,
 button,
 input,
 textarea {
-  font-family: 'Inter', 'DM Sans', sans-serif;
+  font-family: 'Inter', sans-serif;
 }
 
 button,
@@ -79,10 +77,6 @@ button:disabled {
 
 #root {
   min-height: 100vh;
-}
-
-a {
-  color: inherit;
 }
 
 @media (prefers-reduced-motion: reduce) {

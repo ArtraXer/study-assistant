@@ -79,3 +79,13 @@ def test_users_only_see_their_own_documents(db_client, make_headers, monkeypatch
 
     assert search.status_code == 404
     assert ask.status_code == 404
+
+
+def test_owner_gets_due_cards(db_client, make_headers, monkeypatch):
+    ana = make_headers("ana@example.com")
+    deck = create_deck(db_client, ana, monkeypatch)
+
+    response = db_client.get(f"/decks/{deck['id']}/due", headers=ana)
+
+    assert response.status_code == 200
+    assert [c["id"] for c in response.json()] == [c["id"] for c in deck["flashcards"]]

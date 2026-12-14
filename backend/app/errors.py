@@ -5,6 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.flashcards import InvalidModelOutput
+from app.embedding import EmbeddingServiceError
 
 logger = logging.getLogger(__name__)
 
@@ -31,4 +32,17 @@ def register_error_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=502,
             content={"detail": "El modelo devolvió una respuesta no válida. Inténtalo de nuevo."},
+        )
+    
+    @app.exception_handler(EmbeddingServiceError)
+    async def embedding_error_handler(request: Request, exc: EmbeddingServiceError):
+        if exc.rate_limited:
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Límite de uso alcanzado. Inténtalo más tarde."},
+            )
+
+        return JSONResponse(
+            status_code=502,
+            content={"detail": "Error al comunicarse con el servicio de embeddings."},
         )

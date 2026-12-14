@@ -254,26 +254,6 @@
   margin: auto;
 }
 
-.auth-brand {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 13px;
-}
-
-.auth-brand .brand-icon {
-  width: 44px;
-  height: 44px;
-}
-
-.auth-brand h1 {
-  margin: 0;
-  color: #f8fafc;
-  font-size: 28px;
-  font-weight: 750;
-  letter-spacing: -1px;
-}
-
 .auth-card {
   display: flex;
   flex-direction: column;
@@ -592,18 +572,7 @@ label {
    BUTTONS
 ========================================= */
 
-button {
-  font: inherit;
-  cursor: pointer;
-}
-
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-.card button,
-.header-actions button {
+:where(.card, .header-actions) button {
   min-height: 39px;
   padding: 9px 15px;
   border: 1px solid transparent;
@@ -624,17 +593,6 @@ button:disabled {
 .card button:active:not(:disabled),
 .header-actions button:active:not(:disabled) {
   transform: translateY(1px);
-}
-
-button.secondary-button {
-  border-color: var(--border);
-  color: #cbd5e1;
-  background: rgba(148, 163, 184, 0.07);
-}
-
-button.secondary-button:hover:not(:disabled) {
-  background: rgba(148, 163, 184, 0.13);
-  box-shadow: none;
 }
 
 button.danger-button {
@@ -1728,10 +1686,6 @@ blockquote {
 
   .auth-card {
     padding: 28px 22px;
-  }
-
-  .auth-brand h1 {
-    font-size: 24px;
   }
 
   .auth-heading h2 {

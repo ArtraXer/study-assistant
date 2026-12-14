@@ -4,7 +4,7 @@
 
 Aplicación que convierte tus apuntes en material de estudio: resúmenes, flashcards con repetición espaciada y preguntas y respuestas basadas en tus propios documentos, con citas del texto original.
 
-> Estado: el backend y el frontend ya exigen autenticación.
+> Estado: funcional de punta a punta (cuentas, documentos, chat con citas, flashcards). Falta el despligue con demo en línea.
 
 ![Captura de la aplicación](docs/captura.png)
 
@@ -65,7 +65,7 @@ Necesitas Python 3.14 (la versión con la que se desarrolla y se prueba en CI) y
     cd backend
     python -m venv .venv
     source .venv/bin/activate   # en Windows: .venv\Scripts\activate
-    pip install -r requirements.txt
+    pip install -r requirements-local.txt
     cp .env.example .env        # en Windows: copy .env.example .env
     alembic upgrade head
     uvicorn app.main:app --reload
@@ -86,12 +86,14 @@ La interfaz queda en http://localhost:5173. El backend solo acepta peticiones de
 
 Edita `backend/.env`:
 
-| Variable          | Descripción                                                                                                     |
-| ----------------- | --------------------------------------------------------------------------------------------------------------- |
-| `GROQ_API_KEY`    | Tu clave de la API de Groq                                                                                      |
-| `GROQ_MODEL`      | Modelo de Groq a usar, por ejemplo, `openai/gpt-oss-20b`                                                        |
-| `EMBEDDING_MODEL` | Modelo multilingüe de fastembed, por ejemplo, `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`     |
-| `SECRET_KEY`      | Clave para firmar los tokens de sesión. Genérala con `python -c "import secrets; print(secrets.token_hex(32))"` |
+| Variable             | Descripción                                                                                                     |
+| -------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `GROQ_API_KEY`       | Tu clave de la API de Groq. Nunca se sube repositorio.                                                          |
+| `GROQ_MODEL`         | Modelo de Groq a usar, por ejemplo, `openai/gpt-oss-20b`                                                        |
+| `SECRET_KEY`         | Clave para firmar los tokens de sesión. Genérala con `python -c "import secrets; print(secrets.token_hex(32))"` |
+| `EMBEDDING_PROVIDER` | `local` (por defecto) calcula los embeddings en tu máquina con `fastembed`. `cohere` los pide a la API de Cohere y requiere `COHERE_API_KEY`.     |
+| `EMBEDDING_MODEL`    | Modelo multilingüe de fastembed, por ejemplo, `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`     |
+| `COHERE_API_KEY`     | Tu clave de la API de Cohere. Nunca se sube repositorio.                                                        |
 
 ## Probarlo en un minuto
 
@@ -145,6 +147,7 @@ Las pruebas no llaman a Groq ni descargan modelos: la lógica propia (división 
 - **Migraciones con Alembic.** El esquema evoluciona con migraciones versionadas en lugar de recrear las tablas, lo que permite añadir columnas (por ejemplo, usuarios) sin perder datos. En SQLite se usa el modo _batch_, porque no permite modificar tablas directamente.
 - **Contraseñas con Argon2 y sesiones con JWT.** Las contraseñas se guardan solo como hash (Argon2) y nunca salen por la API. El inicio de sesión devuelve un token firmado con caducidad. Ante un fallo, el login da el mismo mensaje si el correo no existe o la contraseña es incorrecta, para no revelar qué cuentas hay registradas.
 - **Datos aislados por usuario.** Cada mazo y documento tiene un `user_id` y todas las consultas filtran por él. Si pides un recurso de otro usuario, la API responde **404** en lugar de 403, para no revelar qué ids existen.
+- **Embeddings intercambiables.** Por defecto se calculan en local con `fastembed`; en la demo desplegada se usan los de Cohere, porque el modelo local necesita ~700 MB de RAM y el hosting gratuito ofrece 512 MB. Los vectores de un proveedor y otro no son comparables, así que cada base de datos debe usar siempre el mismo.
 
 ## Evaluación
 
@@ -161,10 +164,11 @@ Es una evaluación manual sobre un solo documento, no un benchmark. Una mejora p
 ## Limitaciones conocidas
 
 - Los PDF escaneados (imágenes) no se pueden leer, porque no hay OCR.
-- El token de sesión se guard en localStorage: es simple, pero un fallo XSS podría leerlo. Una cookie HttpOnly sería más segura.
+- El token de sesión se guarda en localStorage: es simple, pero un fallo XSS podría leerlo. Una cookie HttpOnly sería más segura.
 - Los tokens de acceso duran 60 minutos y no hay *refresh token* ni cierre de sesión en el servidor: al caducar hay que volver a iniciar sesión.
 - La búsqueda compara todos los fragmentos de un documento, así que no escala a colecciones enormes.
 - El frontend no tiene pantalla para resúmenes ni para la búsqueda de fragmentos; esas funciones solo están en la API.
+- Cohere permite unas 1.000 llamadas al mes, y que los textos de la demo se envían a un servicio externo.
 
 ## Hoja de ruta
 

@@ -106,7 +106,7 @@ export function DocumentsPage() {
                                         {document.title}
                                     </span>
                                     <span className="document-meta">
-                                        {document.num_chunks} fragmentos
+                                        {document.num_chunks} {document.num_chunks === 1 ? "fragmento" : "fragmentos"}
                                     </span>
                                 </span>
 
@@ -142,7 +142,7 @@ export function DocumentsPage() {
                         </div>
 
                         <span className="selected-document-badge">
-                            {selectedDocument.num_chunks} fragmentos
+                            {selectedDocument.num_chunks} {selectedDocument.num_chunks === 1 ? "fragmento" : "fragmentos"}
                         </span>
                     </div>
 

@@ -124,7 +124,7 @@ function App() {
           </div>
         </div>
 
-        <p className="sidebar-label">Workspace</p>
+        <p className="sidebar-label">Apartados</p>
 
         <nav className="sidebar-nav">
           <button

@@ -72,7 +72,7 @@ export function DecksPage() {
                                 <span className="deck-info">
                                     <span className="deck-title">{deck.title}</span>
                                     <span className="deck-meta">
-                                        {deck.flashcards.length} tarjetas
+                                        {deck.flashcards.length} {deck.flashcards.length === 1 ? "tarjeta" : "tarjetas"}
                                     </span>
                                 </span>
 
