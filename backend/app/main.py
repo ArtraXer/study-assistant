@@ -31,6 +31,7 @@ from app.qa import answer_question
 from app.errors import register_error_handlers
 from app.spaced import ReviewState, next_state
 from app.pdf import PdfExtractionError, extract_text
+from app.auth import router as auth_router
 
 app = FastAPI(
     title="Study Assistant API",
@@ -46,6 +47,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(auth_router)
 
 
 class SummarizeRequest(BaseModel):

@@ -5,6 +5,8 @@ class Settings(BaseSettings):
     groq_api_key: str
     groq_model: str
     embedding_model: str
+    secret_key: str
+    access_token_expire_minutes: int = 60
 
     model_config = SettingsConfigDict(
         env_file=".env",
