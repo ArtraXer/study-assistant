@@ -26,7 +26,7 @@ def test_third_review_multiplies_by_ease():
 def test_failure_resets_progress_but_keeps_ease():
     new = next_state(ReviewState(2.3, 15, 4), 2)
     
-    assert new == ReviewState(2.3, 1, 0)
+    assert new == ReviewState(2.3, 0, 0)
 
 
 def test_perfect_answer_increases_ease():

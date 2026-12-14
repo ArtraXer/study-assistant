@@ -17,73 +17,117 @@ interface Props {
     deckId: number;
 }
 
+interface ReviewState {
+    deckId: number;
+    queue: Flashcard[] | null;
+    totalCards: number;
+    error: string | null;
+}
+
 export function Review({ deckId }: Props) {
-    const [queue, setQueue] = useState<Flashcard[] | null>(null);
-    const [totalCards, setTotalCards] = useState(0);
+    const [state, setState] = useState<ReviewState>({
+        deckId,
+        queue: null,
+        totalCards: 0,
+        error: null,
+    });
+
     const [revealed, setRevealed] = useState(false);
-    const [error, setError] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
 
     useEffect(() => {
-        setQueue(null);
-        setError(null);
-        setRevealed(false);
-        setTotalCards(0);
+        let cancelled = false;
 
         listDueFlashcards(deckId)
             .then((cards) => {
-                setQueue(cards);
-                setTotalCards(cards.length);
+                if (cancelled) return;
+
+                setState({
+                    deckId,
+                    queue: cards,
+                    totalCards: cards.length,
+                    error: null,
+                });
             })
             .catch(() => {
-                setError("No se pudieron cargar las tarjetas.");
+                if (cancelled) return;
+
+                setState({
+                    deckId,
+                    queue: null,
+                    totalCards: 0,
+                    error: "No se pudieron cargar las tarjetas.",
+                });
             });
+
+        return () => {
+            cancelled = true;
+        };
     }, [deckId]);
 
     async function grade(quality: number) {
-        if (!queue || submitting) return;
+        const queue = state.queue;
 
-        const [current, ...rest] = queue;
+        if (!queue || queue.length === 0 || submitting) return;
+
+        const current = queue[0];
 
         setSubmitting(true);
-        setError(null);
+
+        setState((previous) => ({
+            ...previous,
+            error: null,
+        }));
 
         try {
             await reviewFlashcard(current.id, quality);
 
-            setQueue(
-                quality < 3
-                    ? [...rest, current]
-                    : rest
-            );
+            setState((previous) => {
+                if (previous.deckId !== deckId || !previous.queue) {
+                    return previous;
+                }
+
+                return {
+                    ...previous,
+                    queue: quality < 3
+                        ? [...previous.queue.slice(1), current]
+                        : previous.queue.slice(1),
+                };
+            });
 
             setRevealed(false);
         } catch (err) {
-            setError(
-                err instanceof Error
+            setState((previous) => ({
+                ...previous,
+                error: err instanceof Error
                     ? err.message
-                    : "No se pudo guardar la valoración."
-            );
+                    : "No se pudo guardar la valoración.",
+            }));
         } finally {
             setSubmitting(false);
         }
     }
 
-    if (error && queue === null) {
-        return (
-            <section className="card review-error">
-                <p className="error">{error}</p>
-                <button
-                    type="button"
-                    onClick={() => window.location.reload()}
-                >
-                    Recargar página
-                </button>
-            </section>
-        );
-    }
+    // Evita mostrar tarjetas del mazo anterior mientras carga el nuevo.
+    const currentState = state.deckId === deckId
+        ? state
+        : null;
 
-    if (queue === null) {
+    if (!currentState || currentState.queue === null) {
+        if (currentState?.error) {
+            return (
+                <section className="card review-error">
+                    <p className="error">{currentState.error}</p>
+                    <button
+                        type="button"
+                        onClick={() => window.location.reload()}
+                    >
+                        Recargar página
+                    </button>
+                </section>
+            );
+        }
+
         return (
             <section className="card review-loading">
                 <div className="loading-indicator" />
@@ -91,6 +135,8 @@ export function Review({ deckId }: Props) {
             </section>
         );
     }
+
+    const { queue, totalCards, error } = currentState;
 
     if (queue.length === 0) {
         return (
