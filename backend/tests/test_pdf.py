@@ -1,13 +1,9 @@
 from io import BytesIO
 
 import pytest
-from fastapi.testclient import TestClient
 from pypdf import PdfWriter
 
-from app.main import app
 from app.pdf import PdfExtractionError, extract_text
-
-client = TestClient(app)
 
 
 def test_pdf_without_text_is_rejected():
@@ -25,10 +21,11 @@ def test_corrupt_pdf_is_rejected():
         extract_text(b"%PDF-1.4 esto no es un pdf")
 
 
-def test_upload_rejects_non_pdf():
-    response = client.post(
+def test_upload_rejects_non_pdf(db_client, make_headers):
+    response = db_client.post(
         "/documents/upload",
         files={"file": ("notas.txt", b"hola, esto no es un pdf", "text/plain")},
+        headers=make_headers(),
     )
 
     assert response.status_code == 415

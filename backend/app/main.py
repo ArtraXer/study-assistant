@@ -9,7 +9,7 @@ from pathlib import Path
 from app.summarizer import summarize
 from app.database import get_db
 from app.flashcards import generate_flashcards
-from app.models import Deck, Flashcard, Chunk, Document, utcnow
+from app.models import Deck, Flashcard, Chunk, Document, User, utcnow
 from app.schemas import (
     DeckCreate,
     FlashcardOut,
@@ -31,7 +31,7 @@ from app.qa import answer_question
 from app.errors import register_error_handlers
 from app.spaced import ReviewState, next_state
 from app.pdf import PdfExtractionError, extract_text
-from app.auth import router as auth_router
+from app.auth import get_current_user, router as auth_router
 
 app = FastAPI(
     title="Study Assistant API",
@@ -71,8 +71,32 @@ def health():
     return {"status": "ok"}
 
 
+def get_owned_deck(db: Session, deck_id: int, user: User) -> Deck:
+    deck = db.scalar(select(Deck).where(Deck.id == deck_id, Deck.user_id == user.id))
+
+    if deck is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Mazo no encontrado."
+        )
+
+    return deck
+
+
+def get_owned_document(db: Session, document_id: int, user: User) -> Document:
+    document = db.scalar(select(Document).where(Document.id == document_id, Document.user_id == user.id))
+
+    if document is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Documento no encontrado."
+        )
+
+    return document
+
+
 @app.post("/summarize", response_model=SummarizeResponse)
-def summarize_text(body: SummarizeRequest):
+def summarize_text(body: SummarizeRequest, user: User = Depends(get_current_user)):
     if not body.text.strip():
         raise HTTPException(
             status_code=400,
@@ -83,10 +107,15 @@ def summarize_text(body: SummarizeRequest):
 
 
 @app.post("/decks/generate", response_model=DeckOut, status_code=201)
-def generate_deck(body: DeckCreate, db: Session = Depends(get_db)):
+def generate_deck(
+    body: DeckCreate,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
     cards = generate_flashcards(body.text, body.num_cards)
 
     deck = Deck(
+        user_id = user.id,
         title=body.title,
         flashcards=[Flashcard(question=c.question, answer=c.answer) for c in cards],
     )
@@ -98,30 +127,30 @@ def generate_deck(body: DeckCreate, db: Session = Depends(get_db)):
 
 
 @app.get("/decks", response_model=list[DeckOut])
-def list_decks(db: Session = Depends(get_db)):
-    return db.scalars(select(Deck).order_by(Deck.created_at.desc())).all()
+def list_decks(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    return db.scalars(
+        select(Deck)
+        .where(Deck.user_id == user.id)
+        .order_by(Deck.created_at.desc())
+    ).all()
 
 
 @app.get("/decks/{deck_id}", response_model=DeckOut)
-def get_decks(deck_id: int, db: Session = Depends(get_db)):
-    deck = db.get(Deck, deck_id)
-
-    if deck is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Mazo no encontrado.",
-        )
-    
-    return deck
+def get_deck(
+    deck_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    return get_owned_deck(db, deck_id, user)
 
 
 @app.get("/decks/{deck_id}/due", response_model=list[FlashcardOut])
-def due_flashcards(deck_id: int, db: Session = Depends(get_db)):
-    if db.get(Deck, deck_id) is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Mazo no encontrado.",
-        )
+def due_flashcards(
+    deck_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    return get_owned_deck(db, deck_id, user)
 
     return db.scalars(
         select(Flashcard)
@@ -131,8 +160,17 @@ def due_flashcards(deck_id: int, db: Session = Depends(get_db)):
 
 
 @app.post("/flashcards/{flashcard_id}/review", response_model=FlashcardOut)
-def review_flashcard(flashcard_id: int, body: ReviewRequest, db: Session = Depends(get_db)):
-    card = db.get(Flashcard, flashcard_id)
+def review_flashcard(
+    flashcard_id: int,
+    body: ReviewRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    card = db.scalar(
+        select(Flashcard)
+        .join(Deck)
+        .where(Flashcard.id == flashcard_id, Deck.user_id == user.id)
+    )
 
     if card is None:
         raise HTTPException(
@@ -158,11 +196,12 @@ def review_flashcard(flashcard_id: int, body: ReviewRequest, db: Session = Depen
 MAX_PDF_BYTES = 10 * 1024 * 1024
 
 
-def store_document(db: Session, title: str, text: str) -> Document:
+def store_document(db: Session, user: User, title: str, text: str) -> Document:
     pieces = split_into_chunks(text)
     vectors = embed_passages(pieces)
 
     document = Document(
+        user_id = user.id,
         title=title,
         chunks=[
             Chunk(position=i, content=piece, embedding=vec.astype("float32").tobytes()) 
@@ -177,8 +216,12 @@ def store_document(db: Session, title: str, text: str) -> Document:
 
 
 @app.post("/documents", response_model=DocumentOut, status_code=201)
-def create_document(body: DocumentCreate, db: Session = Depends(get_db)):
-    return store_document(db, body.title, body.text)
+def create_document(
+    body: DocumentCreate,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    return store_document(db, user, body.title, body.text)
 
 
 @app.post("/documents/upload", response_model=DocumentOut, status_code=201)
@@ -186,6 +229,7 @@ def upload_document(
     file: UploadFile = File(...),
     title: str | None = Form(None),
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
     data = file.file.read(MAX_PDF_BYTES + 1)
 
@@ -224,21 +268,26 @@ def upload_document(
     
     name = (title or Path(file.filename or "").stem or "Documento sin título")[:200]
 
-    return store_document(db, name, text)
+    return store_document(db, user, name, text)
 
 
 @app.get("/documents", response_model=list[DocumentOut])
-def list_documents(db: Session = Depends(get_db)):
-    return db.scalars(select(Document).order_by(Document.created_at.desc())).all()
+def list_documents(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    return db.scalars(
+        select(Document)
+        .where(Document.user_id == user.id)
+        .order_by(Document.created_at.desc())
+    ).all()
 
 
 @app.post("/documents/{document_id}/search", response_model=list[SearchResult])
-def search_document(document_id: int, body: SearchRequest, db: Session = Depends(get_db)):
-    if db.get(Document, document_id) is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Documento no encontrado.",
-        )
+def search_document(
+    document_id: int,
+    body: SearchRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    get_owned_document(db, document_id, user)
 
     results = search_chunks(db, document_id, body.query, body.top_k)
     
@@ -249,12 +298,13 @@ def search_document(document_id: int, body: SearchRequest, db: Session = Depends
 
 
 @app.post("/documents/{document_id}/ask", response_model=AskResponse)
-def ask_document(document_id: int, body: AskRequest, db: Session = Depends(get_db)):
-    if db.get(Document, document_id) is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Documento no encontrado.",
-        )
+def ask_document(
+    document_id: int,
+    body: AskRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    get_owned_document(db, document_id, user)
 
     results = search_chunks(db, document_id, body.question, body.top_k)
     answer = answer_question(body.question, [chunk for chunk, _ in results])

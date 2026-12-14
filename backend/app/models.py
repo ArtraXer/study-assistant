@@ -20,6 +20,8 @@ class Deck(Base):
         back_populates="deck", cascade="all, delete-orphan"
     )
 
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+
 
 class Flashcard(Base):
     __tablename__ = "flashcards"
@@ -44,6 +46,8 @@ class Document(Base):
     chunks: Mapped[list["Chunk"]] = relationship(
         back_populates="document", cascade="all, delete-orphan"
     )
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
 
     @property
     def num_chunks(self) -> int:

@@ -4,7 +4,7 @@
 
 Aplicación que convierte tus apuntes en material de estudio: resúmenes, flashcards con repetición espaciada y preguntas y respuestas basadas en tus propios documentos, con citas del texto original.
 
-> Estado: funcional en local. Próximos pasos: autenticación y despliegue.
+> Estado: el backend ya exige autenticación; la pantalla de login del frontend está en desarrollo. Mientras tanto se puede probar desde `http://localhost:8000/docs` con el botón **Authorize**.
 
 ![Captura de la aplicación](docs/captura.png)
 
@@ -86,11 +86,12 @@ La interfaz queda en http://localhost:5173. El backend solo acepta peticiones de
 
 Edita `backend/.env`:
 
-| Variable          | Descripción                                                                                                 |
-| ----------------- | ----------------------------------------------------------------------------------------------------------- |
-| `GROQ_API_KEY`    | Tu clave de la API de Groq                                                                                  |
-| `GROQ_MODEL`      | Modelo de Groq a usar, por ejemplo, `openai/gpt-oss-20b`                                                    |
-| `EMBEDDING_MODEL` | Modelo multilingüe de fastembed, por ejemplo, `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` |
+| Variable          | Descripción                                                                                                     |
+| ----------------- | --------------------------------------------------------------------------------------------------------------- |
+| `GROQ_API_KEY`    | Tu clave de la API de Groq                                                                                      |
+| `GROQ_MODEL`      | Modelo de Groq a usar, por ejemplo, `openai/gpt-oss-20b`                                                        |
+| `EMBEDDING_MODEL` | Modelo multilingüe de fastembed, por ejemplo, `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`     |
+| `SECRET_KEY`      | Clave para firmar los tokens de sesión. Genérala con `python -c "import secrets; print(secrets.token_hex(32))"` |
 
 ## Probarlo en un minuto
 
@@ -105,21 +106,24 @@ En [`docs/ejemplo/apuntes-de-prueba.pdf`](docs/ejemplo/apuntes-de-prueba.pdf) ha
 
 ## Endpoints
 
-| Método | Ruta                      | Descripción                                                                    |
-| ------ | ------------------------- | ------------------------------------------------------------------------------ |
-| GET    | `/`                       | Ruta principal de la API                                                       |
-| GET    | `/health`                 | Comprobación de estado                                                         |
-| POST   | `/summarize`              | Resume un texto                                                                |
-| POST   | `/decks/generate`         | Genera flashcards a partir de un texto y las guarda                            |
-| GET    | `/decks`                  | Lista los mazos                                                                |
-| GET    | `/decks/{id}`             | Devuelve un mazo con sus tarjetas                                              |
-| GET    | `/decks/{id}/due`         | Tarjetas que toca repasar ahora                                                |
-| POST   | `/flashcards/{id}/review` | Registra un repaso (calidad de 0 a 5)                                          |
-| GET    | `/documents`              | Lista los documentos                                                           |
-| POST   | `/documents`              | Sube un documento: lo divide, calcula embeddings y lo guarda                   |
-| POST   | `/documents/upload`       | Sube un PDF (hasta 10 MB), extrae su texto y lo procesa igual que un documento |
-| POST   | `/documents/{id}/search`  | Devuelve los fragmentos más parecidos a una consulta                           |
-| POST   | `/documents/{id}/ask`     | Responde una pregunta con citas de los fragmentos usados                       |
+| Método | Ruta                      | Autenticación | Descripción                                                                    |
+| ------ | ------------------------- |-------------- | ------------------------------------------------------------------------------ |
+| GET    | `/`                       | No            | Ruta principal de la API                                                       |
+| GET    | `/health`                 | No            | Comprobación de estado                                                         |
+| POST   | `/summarize`              | Sí            | Resume un texto                                                                |
+| POST   | `/decks/generate`         | Sí            | Genera flashcards a partir de un texto y las guarda                            |
+| GET    | `/decks`                  | Sí            | Lista los mazos                                                                |
+| GET    | `/decks/{id}`             | Sí            | Devuelve un mazo con sus tarjetas                                              |
+| GET    | `/decks/{id}/due`         | Sí            | Tarjetas que toca repasar ahora                                                |
+| POST   | `/flashcards/{id}/review` | Sí            | Registra un repaso (calidad de 0 a 5)                                          |
+| GET    | `/documents`              | Sí            | Lista los documentos                                                           |
+| POST   | `/documents`              | Sí            | Sube un documento: lo divide, calcula embeddings y lo guarda                   |
+| POST   | `/documents/upload`       | Sí            | Sube un PDF (hasta 10 MB), extrae su texto y lo procesa igual que un documento |
+| POST   | `/documents/{id}/search`  | Sí            | Devuelve los fragmentos más parecidos a una consulta                           |
+| POST   | `/documents/{id}/ask`     | Sí            | Responde una pregunta con citas de los fragmentos usados                       |
+| POST   | `/auth/register`          | No            | Crea una cuenta con correo y contraseña                                        |
+| POST   | `/auth/login`             | No            | Devuelve un token de sesión (formulario OAuth2)                                |
+| GET    | `/auth/me`                | Sí            | Devuelve el usuario del token                                                  |
 
 ## Pruebas
 
@@ -138,6 +142,8 @@ Las pruebas no llaman a Groq ni descargan modelos: la lógica propia (división 
 - **SM-2 como función pura.** El algoritmo no depende de la base de datos, y por eso tiene sus propias pruebas unitarias.
 - **El prompt prohíbe inventar.** Se le indica al modelo que responda solo con los fragmentos y que diga si la respuesta no aparece.
 - **Migraciones con Alembic.** El esquema evoluciona con migraciones versionadas en lugar de recrear las tablas, lo que permite añadir columnas (por ejemplo, usuarios) sin perder datos. En SQLite se usa el modo _batch_, porque no permite modificar tablas directamente.
+- **Contraseñas con Argon2 y sesiones con JWT.** Las contraseñas se guardan solo como hash(Argon2) y nunca salen por la API. El inicio de sesión devuelve un token firmado con caducidad. Ante un fallo, el login da el mismo mensaje si el correo no existe o la contraseña es incorrecta, para no revelar qué cuentas hay registradas.
+- **Datos aislados por usuario.** Cada mazo y documentos tiene un `user_id` y todas las consultas filtran por él. Si pides un recurso de otro usuario, la API responde *404* en lugar de 403, para no revelar qué ids existen.
 
 ## Evaluación
 
@@ -154,7 +160,7 @@ Es una evaluación manual sobre un solo documento, no un benchmark. Una mejora p
 ## Limitaciones conocidas
 
 - Los PDF escaneados (imágenes) no se pueden leer, porque no hay OCR.
-- No hay autenticación: todos los datos son compartidos.
+- Los tokens de acceso duran 60 minutos y no hay *refresh token* ni cierre de sesión en el servidor: al caducar hay que volver a iniciar sesión.
 - La búsqueda compara todos los fragmentos de un documento, así que no escala a colecciones enormes.
 - El frontend no tiene pantalla para resúmenes ni para la búsqueda de fragmentos; esas funciones solo están en la API.
 

@@ -39,3 +39,19 @@ def db_client():
     app.dependency_overrides[get_db] = override_get_db
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def make_headers(db_client):
+    """Registra un usuario, inicia sesión y devuelve la cabecera con su token."""
+
+    def _make(email="ana@example.com"):
+        password = "contraseña-segura"
+        db_client.post("/auth/register", json={"email": email, "password": password})
+        response = db_client.post(
+            "/auth/login", data={"username": email, "password": password}
+        )
+
+        return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+    return _make
