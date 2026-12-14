@@ -94,3 +94,20 @@ blockquote {
 .grades button {
   flex: 1;
 }
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.top h1 {
+  margin: 0;
+}
+
+button.link {
+  background: none;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+}

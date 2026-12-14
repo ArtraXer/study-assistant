@@ -4,7 +4,7 @@
 
 Aplicación que convierte tus apuntes en material de estudio: resúmenes, flashcards con repetición espaciada y preguntas y respuestas basadas en tus propios documentos, con citas del texto original.
 
-> Estado: el backend ya exige autenticación; la pantalla de login del frontend está en desarrollo. Mientras tanto se puede probar desde `http://localhost:8000/docs` con el botón **Authorize**.
+> Estado: el backend y el frontend ya exigen autenticación.
 
 ![Captura de la aplicación](docs/captura.png)
 
@@ -97,8 +97,9 @@ Edita `backend/.env`:
 
 En [`docs/ejemplo/apuntes-de-prueba.pdf`](docs/ejemplo/apuntes-de-prueba.pdf) hay un PDF de ejemplo con cuatro temas (fotosíntesis, ciclo del agua, Revolución Francesa y sistema solar).
 
-1. Con el backend y el frontend en marcha, abre http://localhost:5173 y sube el PDF en la pestaña **Documentos**.
-2. Prueba estas preguntas:
+1. Con el backend y el frontend en marcha, abre http://localhost:5173 y crea una cuenta desde la pantalla de acceso.
+2. Sube el PDF en la pestaña **Documentos**.
+3. Prueba estas preguntas:
    - _¿Dónde ocurre el ciclo de Calvin?_ La respuesta está en el texto.
    - _¿Qué planeta tiene más calor?_ Está en el texto con otras palabras: comprueba que busca por significado.
    - _¿Cuántos habitantes tiene Madrid?_ No está en los apuntes: debe decir que no aparece, sin inventar.
@@ -142,8 +143,8 @@ Las pruebas no llaman a Groq ni descargan modelos: la lógica propia (división 
 - **SM-2 como función pura.** El algoritmo no depende de la base de datos, y por eso tiene sus propias pruebas unitarias.
 - **El prompt prohíbe inventar.** Se le indica al modelo que responda solo con los fragmentos y que diga si la respuesta no aparece.
 - **Migraciones con Alembic.** El esquema evoluciona con migraciones versionadas en lugar de recrear las tablas, lo que permite añadir columnas (por ejemplo, usuarios) sin perder datos. En SQLite se usa el modo _batch_, porque no permite modificar tablas directamente.
-- **Contraseñas con Argon2 y sesiones con JWT.** Las contraseñas se guardan solo como hash(Argon2) y nunca salen por la API. El inicio de sesión devuelve un token firmado con caducidad. Ante un fallo, el login da el mismo mensaje si el correo no existe o la contraseña es incorrecta, para no revelar qué cuentas hay registradas.
-- **Datos aislados por usuario.** Cada mazo y documentos tiene un `user_id` y todas las consultas filtran por él. Si pides un recurso de otro usuario, la API responde *404* en lugar de 403, para no revelar qué ids existen.
+- **Contraseñas con Argon2 y sesiones con JWT.** Las contraseñas se guardan solo como hash (Argon2) y nunca salen por la API. El inicio de sesión devuelve un token firmado con caducidad. Ante un fallo, el login da el mismo mensaje si el correo no existe o la contraseña es incorrecta, para no revelar qué cuentas hay registradas.
+- **Datos aislados por usuario.** Cada mazo y documento tiene un `user_id` y todas las consultas filtran por él. Si pides un recurso de otro usuario, la API responde **404** en lugar de 403, para no revelar qué ids existen.
 
 ## Evaluación
 
@@ -160,6 +161,7 @@ Es una evaluación manual sobre un solo documento, no un benchmark. Una mejora p
 ## Limitaciones conocidas
 
 - Los PDF escaneados (imágenes) no se pueden leer, porque no hay OCR.
+- El token de sesión se guard en localStorage: es simple, pero un fallo XSS podría leerlo. Una cookie HttpOnly sería más segura.
 - Los tokens de acceso duran 60 minutos y no hay *refresh token* ni cierre de sesión en el servidor: al caducar hay que volver a iniciar sesión.
 - La búsqueda compara todos los fragmentos de un documento, así que no escala a colecciones enormes.
 - El frontend no tiene pantalla para resúmenes ni para la búsqueda de fragmentos; esas funciones solo están en la API.
@@ -175,7 +177,7 @@ Es una evaluación manual sobre un solo documento, no un benchmark. Una mejora p
 - [x] Pantalla: subir documentos y chatear con ellos
 - [x] Pantalla: flashcards y repaso
 - [x] Subida de PDF
-- [ ] Autenticación y datos por usuario
+- [x] Autenticación y datos por usuario
 - [x] Migraciones con Alembic
 - [ ] Despliegue con demo en línea
 - [x] Integración continua con GitHub Actions

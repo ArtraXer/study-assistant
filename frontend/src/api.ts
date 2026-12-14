@@ -20,29 +20,70 @@ export interface AskResponse {
     sources: Source[];
 }
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
-    const headers = 
-        options?.body instanceof FormData
-        ? undefined
-        : { "Content-Type": "application/json" };
+const TOKEN_KEY = "token";
 
-    const response = await fetch(`${API_URL}${path}`, {
-        headers,
-        ...options,
-    });
+export const getToken = () => localStorage.getItem(TOKEN_KEY);
+
+export function logout() {
+    localStorage.removeItem(TOKEN_KEY);
+}
+
+let onUnauthorized: () => void = () => { };
+
+export function setUnauthorizedHandler(handler: () => void) {
+    onUnauthorized = handler;
+}
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+    const headers = new Headers(options.headers);
+
+    if (typeof options.body === "string") {
+        headers.set("Content-Type", "application/json");
+    }
+
+    const token = getToken();
+
+    if (token) {
+        headers.set("Authorization", `Bearer ${token}`);
+    }
+
+    const response = await fetch(`${API_URL}${path}`, { ...options, headers });
+
+    if (response.status === 401 && token) {
+        logout();
+        onUnauthorized();
+        throw new Error("Tu sesión ha caducado. Inicia sesión de nuevo.");
+    }
 
     if (!response.ok) {
         const body = await response.json().catch(() => null);
-        const detail= body?.detail;
+        const detail = body?.detail;
 
         if (typeof detail === "string") throw new Error(detail);
         if (Array.isArray(detail)) throw new Error("Los datos enviados no son válidos.");
 
-        throw new Error("Error inesperado de la API.")
+        throw new Error("Error inesperado de la API.");
     }
 
     return response.json() as Promise<T>;
 }
+
+export async function login(email: string, password: string) {
+    const body = new URLSearchParams({ username: email, password });
+
+    const { access_token } = await request<{ access_token: string }>("/auth/login", {
+        method: "POST",
+        body,
+    });
+
+    localStorage.setItem(TOKEN_KEY, access_token);
+}
+
+export const register = (email: string, password: string) =>
+    request<{ id: number, email: string }>("/auth/register", {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+    });
 
 export const listDocuments = () => request<DocumentInfo[]>("/documents");
 
@@ -95,7 +136,7 @@ export const reviewFlashcard = (flashcardId: number, quality: number) =>
 export const uploadDocument = (file: File) => {
     const form = new FormData();
     form.append("file", file);
-    
+
     return request<DocumentInfo>("/documents/upload", {
         method: "POST",
         body: form,
