@@ -33,7 +33,7 @@ def register_error_handlers(app: FastAPI) -> None:
             status_code=502,
             content={"detail": "El modelo devolvió una respuesta no válida. Inténtalo de nuevo."},
         )
-    
+
     @app.exception_handler(EmbeddingServiceError)
     async def embedding_error_handler(request: Request, exc: EmbeddingServiceError):
         if exc.rate_limited:

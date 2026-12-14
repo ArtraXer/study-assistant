@@ -4,7 +4,7 @@
 
 Aplicación que convierte tus apuntes en material de estudio: resúmenes, flashcards con repetición espaciada y preguntas y respuestas basadas en tus propios documentos, con citas del texto original.
 
-> Estado: funcional de punta a punta (cuentas, documentos, chat con citas, flashcards). Falta el despligue con demo en línea.
+> Estado: funcional de punta a punta (cuentas, documentos, chat con citas, flashcards). Falta el desplirgue con demo en línea.
 
 ![Captura de la aplicación](docs/captura.png)
 
@@ -86,14 +86,14 @@ La interfaz queda en http://localhost:5173. El backend solo acepta peticiones de
 
 Edita `backend/.env`:
 
-| Variable             | Descripción                                                                                                     |
-| -------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `GROQ_API_KEY`       | Tu clave de la API de Groq. Nunca se sube repositorio.                                                          |
-| `GROQ_MODEL`         | Modelo de Groq a usar, por ejemplo, `openai/gpt-oss-20b`                                                        |
-| `SECRET_KEY`         | Clave para firmar los tokens de sesión. Genérala con `python -c "import secrets; print(secrets.token_hex(32))"` |
+| Variable             | Descripción                                                                                                      |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `GROQ_API_KEY`       | Tu clave de la API de Groq. Nunca se sube al repositorio.                                                       |
+| `GROQ_MODEL`         | Modelo de Groq a usar, por ejemplo, `openai/gpt-oss-20b`.                                                        |
+| `SECRET_KEY`         | Clave para firmar los tokens de sesión. Genérala con `python -c "import secrets; print(secrets.token_hex(32))"`. |
 | `EMBEDDING_PROVIDER` | `local` (por defecto) calcula los embeddings en tu máquina con `fastembed`. `cohere` los pide a la API de Cohere y requiere `COHERE_API_KEY`.     |
-| `EMBEDDING_MODEL`    | Modelo multilingüe de fastembed, por ejemplo, `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`     |
-| `COHERE_API_KEY`     | Tu clave de la API de Cohere. Nunca se sube repositorio.                                                        |
+| `EMBEDDING_MODEL`    | Opcional. Modelo multilingüe de fastembed para el modo `local`. Por defecto, `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`.     |
+| `COHERE_API_KEY`     | Tu clave de la API de Cohere. Nunca se sube al repositorio.                                                     |
 
 ## Probarlo en un minuto
 
@@ -168,7 +168,7 @@ Es una evaluación manual sobre un solo documento, no un benchmark. Una mejora p
 - Los tokens de acceso duran 60 minutos y no hay *refresh token* ni cierre de sesión en el servidor: al caducar hay que volver a iniciar sesión.
 - La búsqueda compara todos los fragmentos de un documento, así que no escala a colecciones enormes.
 - El frontend no tiene pantalla para resúmenes ni para la búsqueda de fragmentos; esas funciones solo están en la API.
-- Cohere permite unas 1.000 llamadas al mes, y que los textos de la demo se envían a un servicio externo.
+- La demo usa una clave de prueba de Cohere, limitada a unas 1.000 llamadas al mes, y los textos que se suben se envían a ese servicio externo.
 
 ## Hoja de ruta
 
