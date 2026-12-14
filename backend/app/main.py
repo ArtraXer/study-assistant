@@ -150,7 +150,7 @@ def due_flashcards(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    return get_owned_deck(db, deck_id, user)
+    get_owned_deck(db, deck_id, user)
 
     return db.scalars(
         select(Flashcard)
