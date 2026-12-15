@@ -32,6 +32,7 @@ from app.errors import register_error_handlers
 from app.spaced import ReviewState, next_state
 from app.pdf import PdfExtractionError, extract_text
 from app.auth import get_current_user, router as auth_router
+from app.config import get_settings
 
 app = FastAPI(
     title="Study Assistant API",
@@ -43,10 +44,11 @@ register_error_handlers(app)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins = get_settings().cors_origin_list,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 
 app.include_router(auth_router)
 

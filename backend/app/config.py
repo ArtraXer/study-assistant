@@ -15,6 +15,13 @@ class Settings(BaseSettings):
     cohere_api_key: str = ""
     cohere_embedding_model: str = "embed-multilingual-light-v3.0"
 
+    # Orígenes del frontend con permiso CORS, separados por comas.
+    cors_origins: str = "http://localhost:5173"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
+
     model_config = SettingsConfigDict(
         env_file=".env",
         extra="ignore"
