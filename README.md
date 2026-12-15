@@ -6,7 +6,7 @@ Aplicación que convierte tus apuntes en material de estudio: resúmenes, flashc
 
 > **Demo en línea:** https://study-assistant-bay.vercel.app/
 >
-> Funciona con el nivel gratuito de Render, así que **el servidor se duerme tras 15 minutos sin uso**: la primera petición puede tardar cerca de un minuto en despertar. Además, **la base de datos se vacía cada vez que se duerme**, por lo que hay que volver a crear la cuenta. Es una demo, no un servicio.
+> Funciona con el nivel gratuito de Render, así que **el servidor se duerme tras 15 minutos sin uso**: la primera petición puede tardar cerca de un minuto en despertar. Es una demo, no un servicio.
 
 ![Demostración: preguntar a un PDF con citas y repasar flashcards](docs/demo.gif)
 
@@ -38,18 +38,18 @@ flowchart LR
 
 ## Stack
 
-| Capa                 | Tecnología                           |
-| -------------------- | ------------------------------------ |
-| API                  | FastAPI, Pydantic                    |
-| Base de datos        | SQLite con SQLAlchemy 2.0            |
-| Modelo de lenguaje   | Groq (nivel gratuito)                |
-| Embeddings           | fastembed (local) o Cohere (demo)    |
-| Búsqueda             | NumPy, similitud del coseno          |
-| Pruebas              | pytest                               |
-| Migraciones          | Alembic                              |
-| Frontend             | React, TypeScript, Vite              |
-| Integración continua | GitHub Actions                       |
-| Despliegue           | Docker en Render; frontend en Vercel |
+| Capa                 | Tecnología                                 |
+| -------------------- | ------------------------------------------ |
+| API                  | FastAPI, Pydantic                          |
+| Base de datos        | SQLite (local) / PostgreSQL en Neon (demo) |
+| Modelo de lenguaje   | Groq (nivel gratuito)                      |
+| Embeddings           | fastembed (local) o Cohere (demo)          |
+| Búsqueda             | NumPy, similitud del coseno                |
+| Pruebas              | pytest                                     |
+| Migraciones          | Alembic                                    |
+| Frontend             | React, TypeScript, Vite                    |
+| Integración continua | GitHub Actions                             |
+| Despliegue           | Docker en Render; frontend en Vercel       |
 
 ## Estructura del repositorio
 
@@ -97,6 +97,7 @@ Edita `backend/.env`:
 | `EMBEDDING_PROVIDER` | `local` (por defecto) calcula los embeddings en tu máquina con `fastembed`. `cohere` los pide a la API de Cohere y requiere `COHERE_API_KEY`. |
 | `EMBEDDING_MODEL`    | Opcional. Modelo multilingüe de fastembed para el modo `local`. Por defecto, `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`.   |
 | `COHERE_API_KEY`     | Tu clave de la API de Cohere. Nunca se sube al repositorio.                                                                                   |
+| `DATABASE_URL`       | Opcional. Por defecto, utiliza SQLite en local.                                                                                               |
 
 ## Probarlo en un minuto
 
@@ -154,7 +155,7 @@ Las pruebas no llaman a Groq ni descargan modelos: la lógica propia (división 
 - **Datos aislados por usuario.** Cada mazo y documento tiene un `user_id` y todas las consultas filtran por él. Si pides un recurso de otro usuario, la API responde **404** en lugar de 403, para no revelar qué ids existen.
 - **Embeddings intercambiables.** Por defecto se calculan en local con `fastembed`; en la demo desplegada se usan los de Cohere, porque el modelo local necesita ~700 MB de RAM y el hosting gratuito ofrece 512 MB. Los vectores de un proveedor y otro no son comparables, así que cada base de datos debe usar siempre el mismo.
 - **Límites de uso.** Para no agotar las cuotas gratuitas de Groq y Cohere, hay un máximo de registros por IP, de peticiones de IA por usuario y un tope diario global. Los contadores viven en memoria, lo que basta para una única instancia; con varias habría que usar un almacén compartido (por ejemplo Redis).
-- **Despliegue gratuito y sus límites.** El backend corre en un contenedor Docker en Render (sin `fastembed`, por memoria) y el frontend en Vercel como sitio estático. El disco del plan gratuito es efímero, así que SQLite se reinicia al dormirse el servicio; para persistir datos haría falta una base de datos externa (PostgreSQL) y migrar las consultas.
+- **Despliegue gratuito y sus límites.** El backend corre en un contenedor Docker en Render (sin `fastembed`, por memoria) y el frontend en Vercel como sitio estático. SQLite en local y PostgreSQL (Neon) en la demo, elegidos con la variable `DATABASE_URL`. El CI ejecuta las migraciones y la batería de tests contra ambas bases de datos.
 
 ## Evaluación
 
@@ -178,7 +179,7 @@ Las pruebas se hicieron con el modelo local (`paraphrase-multilingual-MiniLM-L12
 - El frontend no tiene pantalla para resúmenes ni para la búsqueda de fragmentos; esas funciones solo están en la API.
 - La demo usa una clave de prueba de Cohere, limitada a unas 1.000 llamadas al mes, y los textos que se suben se envían a ese servicio externo.
 - La demo limita el uso de IA (30 peticiones por hora y usuario, 300 al día en total). Si se agota, hay que esperar al día siguiente.
-- Los datos de la demo no son persistentes: al dormirse el servidor (plan gratuito), la base de datos se borra.
+- La base de datos de la demo usa el plan gratuito de Neon (1 GB) y se pone en reposo tras 5 minutos sin uso, por lo que la primera consulta puede ser algo más lenta. Los textos que se suben se guardan en este servicio.
 - Los contadores de límites de uso viven en memoria y se reinician con el servicio.
 
 ## Hoja de ruta
@@ -196,7 +197,7 @@ Las pruebas se hicieron con el modelo local (`paraphrase-multilingual-MiniLM-L12
 - [x] Migraciones con Alembic
 - [x] Despliegue con demo en línea
 - [x] Integración continua con GitHub Actions
-- [ ] Base de datos persistente (PostgreSQL)
+- [x] Base de datos persistente (PostgreSQL)
 - [ ] Pantalla de resúmenes y de búsqueda de fragmentos en el frontend
 
 ## Licencia
