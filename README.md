@@ -8,7 +8,7 @@ Aplicación que convierte tus apuntes en material de estudio: resúmenes, flashc
 >
 > Funciona con el nivel gratuito de Render, así que **el servidor se duerme tras 15 minutos sin uso**: la primera petición puede tardar cerca de un minuto en despertar. Además, **la base de datos se vacía cada vez que se duerme**, por lo que hay que volver a crear la cuenta. Es una demo, no un servicio.
 
-![Captura de la aplicación](docs/captura.png)
+![Demostración: preguntar a un PDF con citas y repasar flashcards](docs/demo.gif)
 
 ## Qué hace
 
@@ -89,14 +89,14 @@ La interfaz queda en http://localhost:5173. El backend solo acepta peticiones de
 
 Edita `backend/.env`:
 
-| Variable             | Descripción                                                                                                      |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `GROQ_API_KEY`       | Tu clave de la API de Groq. Nunca se sube al repositorio.                                                       |
-| `GROQ_MODEL`         | Modelo de Groq a usar, por ejemplo, `openai/gpt-oss-20b`.                                                        |
-| `SECRET_KEY`         | Clave para firmar los tokens de sesión. Genérala con `python -c "import secrets; print(secrets.token_hex(32))"`. |
-| `EMBEDDING_PROVIDER` | `local` (por defecto) calcula los embeddings en tu máquina con `fastembed`. `cohere` los pide a la API de Cohere y requiere `COHERE_API_KEY`.     |
-| `EMBEDDING_MODEL`    | Opcional. Modelo multilingüe de fastembed para el modo `local`. Por defecto, `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`.     |
-| `COHERE_API_KEY`     | Tu clave de la API de Cohere. Nunca se sube al repositorio.                                                     |
+| Variable             | Descripción                                                                                                                                   |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GROQ_API_KEY`       | Tu clave de la API de Groq. Nunca se sube al repositorio.                                                                                     |
+| `GROQ_MODEL`         | Modelo de Groq a usar, por ejemplo, `openai/gpt-oss-20b`.                                                                                     |
+| `SECRET_KEY`         | Clave para firmar los tokens de sesión. Genérala con `python -c "import secrets; print(secrets.token_hex(32))"`.                              |
+| `EMBEDDING_PROVIDER` | `local` (por defecto) calcula los embeddings en tu máquina con `fastembed`. `cohere` los pide a la API de Cohere y requiere `COHERE_API_KEY`. |
+| `EMBEDDING_MODEL`    | Opcional. Modelo multilingüe de fastembed para el modo `local`. Por defecto, `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`.   |
+| `COHERE_API_KEY`     | Tu clave de la API de Cohere. Nunca se sube al repositorio.                                                                                   |
 
 ## Probarlo en un minuto
 
@@ -115,7 +115,7 @@ Puedes probarlo sin instalar nada en la [demo en línea](https://study-assistant
 ## Endpoints
 
 | Método | Ruta                      | Autenticación | Descripción                                                                    |
-| ------ | ------------------------- |-------------- | ------------------------------------------------------------------------------ |
+| ------ | ------------------------- | ------------- | ------------------------------------------------------------------------------ |
 | GET    | `/`                       | No            | Ruta principal de la API                                                       |
 | GET    | `/health`                 | No            | Comprobación de estado                                                         |
 | POST   | `/summarize`              | Sí            | Resume un texto                                                                |
@@ -173,7 +173,7 @@ Las pruebas se hicieron con el modelo local (`paraphrase-multilingual-MiniLM-L12
 
 - Los PDF escaneados (imágenes) no se pueden leer, porque no hay OCR.
 - El token de sesión se guarda en localStorage: es simple, pero un fallo XSS podría leerlo. Una cookie HttpOnly sería más segura.
-- Los tokens de acceso duran 60 minutos y no hay *refresh token* ni cierre de sesión en el servidor: al caducar hay que volver a iniciar sesión.
+- Los tokens de acceso duran 60 minutos y no hay _refresh token_ ni cierre de sesión en el servidor: al caducar hay que volver a iniciar sesión.
 - La búsqueda compara todos los fragmentos de un documento, así que no escala a colecciones enormes.
 - El frontend no tiene pantalla para resúmenes ni para la búsqueda de fragmentos; esas funciones solo están en la API.
 - La demo usa una clave de prueba de Cohere, limitada a unas 1.000 llamadas al mes, y los textos que se suben se envían a ese servicio externo.
