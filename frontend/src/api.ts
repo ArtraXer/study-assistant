@@ -20,6 +20,29 @@ export interface AskResponse {
     sources: Source[];
 }
 
+const WAKE_RETRY_MS = 3000;
+const WAKE_MAX_ATTEMPTS = 30;
+
+/**
+ * El plan gratuito de Render duerme el servidor tras 15 minutos sin uso y tarda
+ * cerca de un minuto en despertar. Esta función lo despierta nada más abrir la web 
+ * y espera a que responda, reintentando mientras tanto.
+ */
+export async function waitForServer(isCancelled: () => boolean): Promise<void> {
+    for (let attempt = 0; attempt < WAKE_MAX_ATTEMPTS && !isCancelled(); attempt++) {
+        try {
+            const response = await fetch(`${API_URL}/health`);
+
+            if (response.ok) return;
+        }
+        catch {
+            // El servidor aún no responde: se reintenta.
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, WAKE_RETRY_MS));
+    }
+}
+
 const TOKEN_KEY = "token";
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY);

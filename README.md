@@ -102,15 +102,15 @@ Edita `backend/.env`:
 
 En [`docs/ejemplo/apuntes-de-prueba.pdf`](docs/ejemplo/apuntes-de-prueba.pdf) hay un PDF de ejemplo con cuatro temas (fotosíntesis, ciclo del agua, Revolución Francesa y sistema solar).
 
-1. Con el backend y el frontend en marcha, abre http://localhost:5173 y crea una cuenta desde la pantalla de acceso.
+Puedes probarlo sin instalar nada en la [demo en línea](https://study-assistant-bay.vercel.app/) (la primera carga puede tardar un minuto). Si prefieres ejecutarlo en tu máquina, sigue la sección anterior.
+
+1. Abre la demo (o http://localhost:5173 si lo ejecutas en local) y crea una cuenta desde la pantalla de acceso.
 2. Sube el PDF en la pestaña **Documentos**.
 3. Prueba estas preguntas:
    - _¿Dónde ocurre el ciclo de Calvin?_ La respuesta está en el texto.
    - _¿Qué planeta tiene más calor?_ Está en el texto con otras palabras: comprueba que busca por significado.
    - _¿Cuántos habitantes tiene Madrid?_ No está en los apuntes: debe decir que no aparece, sin inventar.
 4. En la pestaña **Flashcards**, pega un fragmento del PDF y genera un mazo para probar el repaso.
-
-Puedes probarlo sin instalar nada en la [demo en línea](https://study-assistant-bay.vercel.app/) (la primera carga puede tardar un minuto). Si prefieres ejecutarlo en tu máquina, sigue la sección anterior.
 
 ## Endpoints
 
@@ -167,6 +167,7 @@ Probé el chat con el PDF de `docs/ejemplo` y con apuntes propios, con tres tipo
 | La misma pregunta con otras palabras        | Misma respuesta: la búsqueda funciona por significado |
 
 Es una evaluación manual sobre un solo documento, no un benchmark. Una mejora pendiente es automatizarla con un conjunto fijo de preguntas.
+Las pruebas se hicieron con el modelo local (`paraphrase-multilingual-MiniLM-L12-v2`). La demo desplegada usa embeddings de Cohere.
 
 ## Limitaciones conocidas
 
