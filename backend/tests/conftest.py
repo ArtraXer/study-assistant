@@ -12,7 +12,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.database import Base, get_db
+from app.database import Base, get_db, make_engine
 from app.limits import reset_limiters
 from app.main import app
 
@@ -27,11 +27,19 @@ def clean_limiters():
 
 @pytest.fixture
 def db_client():
-    engine = create_engine(
-        "sqlite://",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
+    # Por defecto, SQLite en memoria. Con TEST_DATABASE_URL se usa esa base de datos
+    # (por ejemplo, un PostgreSQL) y se vacía al terminar cada test.
+    test_url = os.environ.get("TEST_DATABASE_URL")
+
+    if test_url:
+        engine = make_engine(test_url.replace("postgresql://", "postgresql+psycopg://", 1))
+        Base.metadata.drop_all(engine)
+    else:
+        engine = create_engine(
+            "sqlite://",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
 
     Base.metadata.create_all(engine)
     TestingSession = sessionmaker(bind=engine, autoflush=False)
@@ -48,6 +56,11 @@ def db_client():
     app.dependency_overrides[get_db] = override_get_db
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+    if test_url:
+        Base.metadata.drop_all(engine)
+
+    engine.dispose()
 
 
 @pytest.fixture

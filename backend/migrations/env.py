@@ -12,7 +12,8 @@ config = context.config
 from app.database import DATABASE_URL, Base
 import app.models # noqa: F401 (registra las tablas)
 
-config.set_main_option("sqlalchemy.url", DATABASE_URL)
+# ConfigParser interpreta "%" como interpolación: se duplica para no romper contraseñas con %
+config.set_main_option("sqlalchemy.url", DATABASE_URL.replace("%", "%%"))
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.

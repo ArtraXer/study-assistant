@@ -10,6 +10,25 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    env:
+      # Valores de prueba para que la configuración cargue (no son claves reales)
+      SECRET_KEY: clave-solo-para-ci-0123456789abcdef0123
+      GROQ_API_KEY: test
+      GROQ_MODEL: test
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: study
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,7 +37,19 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements-dev.txt
       - run: pip install -r requirements-dev.txt
-      - run: pytest
+      - name: Tests (SQLite)
+        run: pytest
+      - name: Migraciones (PostgreSQL)
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/study
+        run: |
+          alembic upgrade head
+          alembic check
+          alembic downgrade base
+      - name: Tests (PostgreSQL)
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/study
+        run: pytest
 
   frontend:
     runs-on: ubuntu-latest

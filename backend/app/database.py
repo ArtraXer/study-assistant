@@ -1,9 +1,21 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-DATABASE_URL = "sqlite:///./study_assistant.db"
+from app.config import get_settings
 
-engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+DATABASE_URL = get_settings().sqlalchemy_database_url
+
+
+def make_engine(url: str):
+    if url.startswith("sqlite"):
+        return create_engine(url, connect_args={"check_same_thread": False})
+
+    # Neon y otros servicios cierran las conexiones inactivas: se comprueban antes
+    # de usarlas y se reciclan para no recibir una conexión muerta.
+    return create_engine(url, pool_pre_ping=True, pool_recycle=300)
+
+
+engine = make_engine(DATABASE_URL)
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
 
 
