@@ -4,7 +4,9 @@
 
 Aplicación que convierte tus apuntes en material de estudio: resúmenes, flashcards con repetición espaciada y preguntas y respuestas basadas en tus propios documentos, con citas del texto original.
 
-> Estado: funcional de punta a punta (cuentas, documentos, chat con citas, flashcards). Falta el desplirgue con demo en línea.
+> **Demo en línea:** https://study-assistant-bay.vercel.app/
+>
+> Funciona con el nivel gratuito de Render, así que **el servidor se duerme tras 15 minutos sin uso**: la primera petición puede tardar cerca de un minuto en despertar. Además, **la base de datos se vacía cada vez que se duerme**, por lo que hay que volver a crear la cuenta. Es una demo, no un servicio.
 
 ![Captura de la aplicación](docs/captura.png)
 
@@ -21,7 +23,7 @@ Aplicación que convierte tus apuntes en material de estudio: resúmenes, flashc
 ```mermaid
 flowchart LR
     A[Texto o PDF] --> B[División en fragmentos]
-    B --> C[Embeddings locales]
+    B --> C[Embeddings]
     C --> D[(SQLite)]
     Q[Pregunta] --> E[Embedding de la pregunta]
     E --> F[Similitud del coseno]
@@ -30,7 +32,7 @@ flowchart LR
 ```
 
 1. El documento se divide en fragmentos de unos 800 caracteres, con solapamiento para no perder el contexto en los cortes.
-2. Cada fragmento se convierte en un vector (_embedding_) con un modelo multilingüe que corre en local.
+2. Cada fragmento se convierte en un vector (_embedding_) con un modelo multilingüe: en local con `fastembed`, o con la API de Cohere en la demo desplegada.
 3. Ante una pregunta, se calcula su vector y se recuperan los fragmentos más parecidos.
 4. Esos fragmentos, numerados, se pasan al modelo con la instrucción de responder solo con ellos y citarlos.
 
@@ -41,12 +43,13 @@ flowchart LR
 | API                  | FastAPI, Pydantic                    |
 | Base de datos        | SQLite con SQLAlchemy 2.0            |
 | Modelo de lenguaje   | Groq (nivel gratuito)                |
-| Embeddings           | fastembed (ONNX, local, sin PyTorch) |
+| Embeddings           | fastembed (local) o Cohere (demo)    |
 | Búsqueda             | NumPy, similitud del coseno          |
 | Pruebas              | pytest                               |
 | Migraciones          | Alembic                              |
 | Frontend             | React, TypeScript, Vite              |
 | Integración continua | GitHub Actions                       |
+| Despliegue           | Docker en Render; frontend en Vercel |
 
 ## Estructura del repositorio
 
@@ -105,7 +108,9 @@ En [`docs/ejemplo/apuntes-de-prueba.pdf`](docs/ejemplo/apuntes-de-prueba.pdf) ha
    - _¿Dónde ocurre el ciclo de Calvin?_ La respuesta está en el texto.
    - _¿Qué planeta tiene más calor?_ Está en el texto con otras palabras: comprueba que busca por significado.
    - _¿Cuántos habitantes tiene Madrid?_ No está en los apuntes: debe decir que no aparece, sin inventar.
-3. En la pestaña **Flashcards**, pega un fragmento del PDF y genera un mazo para probar el repaso.
+4. En la pestaña **Flashcards**, pega un fragmento del PDF y genera un mazo para probar el repaso.
+
+Puedes probarlo sin instalar nada en la [demo en línea](https://study-assistant-bay.vercel.app/) (la primera carga puede tardar un minuto). Si prefieres ejecutarlo en tu máquina, sigue la sección anterior.
 
 ## Endpoints
 
@@ -149,6 +154,7 @@ Las pruebas no llaman a Groq ni descargan modelos: la lógica propia (división 
 - **Datos aislados por usuario.** Cada mazo y documento tiene un `user_id` y todas las consultas filtran por él. Si pides un recurso de otro usuario, la API responde **404** en lugar de 403, para no revelar qué ids existen.
 - **Embeddings intercambiables.** Por defecto se calculan en local con `fastembed`; en la demo desplegada se usan los de Cohere, porque el modelo local necesita ~700 MB de RAM y el hosting gratuito ofrece 512 MB. Los vectores de un proveedor y otro no son comparables, así que cada base de datos debe usar siempre el mismo.
 - **Límites de uso.** Para no agotar las cuotas gratuitas de Groq y Cohere, hay un máximo de registros por IP, de peticiones de IA por usuario y un tope diario global. Los contadores viven en memoria, lo que basta para una única instancia; con varias habría que usar un almacén compartido (por ejemplo Redis).
+- **Despliegue gratuito y sus límites.** El backend corre en un contenedor Docker en Render (sin `fastembed`, por memoria) y el frontend en Vercel como sitio estático. El disco del plan gratuito es efímero, así que SQLite se reinicia al dormirse el servicio; para persistir datos haría falta una base de datos externa (PostgreSQL) y migrar las consultas.
 
 ## Evaluación
 
@@ -170,6 +176,9 @@ Es una evaluación manual sobre un solo documento, no un benchmark. Una mejora p
 - La búsqueda compara todos los fragmentos de un documento, así que no escala a colecciones enormes.
 - El frontend no tiene pantalla para resúmenes ni para la búsqueda de fragmentos; esas funciones solo están en la API.
 - La demo usa una clave de prueba de Cohere, limitada a unas 1.000 llamadas al mes, y los textos que se suben se envían a ese servicio externo.
+- La demo limita el uso de IA (30 peticiones por hora y usuario, 300 al día en total). Si se agota, hay que esperar al día siguiente.
+- Los datos de la demo no son persistentes: al dormirse el servidor (plan gratuito), la base de datos se borra.
+- Los contadores de límites de uso viven en memoria y se reinician con el servicio.
 
 ## Hoja de ruta
 
@@ -184,8 +193,10 @@ Es una evaluación manual sobre un solo documento, no un benchmark. Una mejora p
 - [x] Subida de PDF
 - [x] Autenticación y datos por usuario
 - [x] Migraciones con Alembic
-- [ ] Despliegue con demo en línea
+- [x] Despliegue con demo en línea
 - [x] Integración continua con GitHub Actions
+- [ ] Base de datos persistente (PostgreSQL)
+- [ ] Pantalla de resúmenes y de búsqueda de fragmentos en el frontend
 
 ## Licencia
 
