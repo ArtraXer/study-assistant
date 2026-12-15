@@ -148,6 +148,7 @@ Las pruebas no llaman a Groq ni descargan modelos: la lógica propia (división 
 - **Contraseñas con Argon2 y sesiones con JWT.** Las contraseñas se guardan solo como hash (Argon2) y nunca salen por la API. El inicio de sesión devuelve un token firmado con caducidad. Ante un fallo, el login da el mismo mensaje si el correo no existe o la contraseña es incorrecta, para no revelar qué cuentas hay registradas.
 - **Datos aislados por usuario.** Cada mazo y documento tiene un `user_id` y todas las consultas filtran por él. Si pides un recurso de otro usuario, la API responde **404** en lugar de 403, para no revelar qué ids existen.
 - **Embeddings intercambiables.** Por defecto se calculan en local con `fastembed`; en la demo desplegada se usan los de Cohere, porque el modelo local necesita ~700 MB de RAM y el hosting gratuito ofrece 512 MB. Los vectores de un proveedor y otro no son comparables, así que cada base de datos debe usar siempre el mismo.
+- **Límites de uso.** Para no agotar las cuotas gratuitas de Groq y Cohere, hay un máximo de registros por IP, de peticiones de IA por usuario y un tope diario global. Los contadores viven en memoria, lo que basta para una única instancia; con varias habría que usar un almacén compartido (por ejemplo Redis).
 
 ## Evaluación
 

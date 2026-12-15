@@ -13,7 +13,16 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.database import Base, get_db
+from app.limits import reset_limiters
 from app.main import app
+
+
+@pytest.fixture(autouse=True)
+def clean_limiters():
+    """Los límites viven en memoria: se vacían entre tests."""
+    reset_limiters()
+    yield
+    reset_limiters()
 
 
 @pytest.fixture

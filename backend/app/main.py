@@ -31,7 +31,7 @@ from app.qa import answer_question
 from app.errors import register_error_handlers
 from app.spaced import ReviewState, next_state
 from app.pdf import PdfExtractionError, extract_text
-from app.auth import get_current_user, router as auth_router
+from app.auth import get_current_user, limited_user, router as auth_router
 from app.config import get_settings
 
 app = FastAPI(
@@ -98,7 +98,7 @@ def get_owned_document(db: Session, document_id: int, user: User) -> Document:
 
 
 @app.post("/summarize", response_model=SummarizeResponse)
-def summarize_text(body: SummarizeRequest, user: User = Depends(get_current_user)):
+def summarize_text(body: SummarizeRequest, user: User = Depends(limited_user)):
     if not body.text.strip():
         raise HTTPException(
             status_code=400,
@@ -112,7 +112,7 @@ def summarize_text(body: SummarizeRequest, user: User = Depends(get_current_user
 def generate_deck(
     body: DeckCreate,
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
+    user: User = Depends(limited_user),
 ):
     cards = generate_flashcards(body.text, body.num_cards)
 
@@ -221,7 +221,7 @@ def store_document(db: Session, user: User, title: str, text: str) -> Document:
 def create_document(
     body: DocumentCreate,
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
+    user: User = Depends(limited_user),
 ):
     return store_document(db, user, body.title, body.text)
 
@@ -231,7 +231,7 @@ def upload_document(
     file: UploadFile = File(...),
     title: str | None = Form(None),
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
+    user: User = Depends(limited_user),
 ):
     data = file.file.read(MAX_PDF_BYTES + 1)
 
@@ -287,7 +287,7 @@ def search_document(
     document_id: int,
     body: SearchRequest,
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
+    user: User = Depends(limited_user),
 ):
     get_owned_document(db, document_id, user)
 
@@ -304,7 +304,7 @@ def ask_document(
     document_id: int,
     body: AskRequest,
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
+    user: User = Depends(limited_user),
 ):
     get_owned_document(db, document_id, user)
 

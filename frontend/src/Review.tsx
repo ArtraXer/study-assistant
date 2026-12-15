@@ -188,7 +188,7 @@ export function Review({ deckId }: Props) {
                 </div>
 
                 <span className="review-counter">
-                    {queue.length} pendientes
+                    {queue.length} {queue.length === 1 ? "pendiente" : "pendientes"}
                 </span>
             </div>
 

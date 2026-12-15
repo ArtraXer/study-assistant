@@ -15,6 +15,11 @@ class Settings(BaseSettings):
     cohere_api_key: str = ""
     cohere_embedding_model: str = "embed-multilingual-light-v3.0"
 
+    # Límites de uso para proteger las cuotas de Groq y Cohere
+    register_limit_per_ip_hour: int = 5
+    ai_limit_per_user_hour: int = 30
+    ai_limit_global_day: int = 300
+
     # Orígenes del frontend con permiso CORS, separados por comas.
     cors_origins: str = "http://localhost:5173"
 
