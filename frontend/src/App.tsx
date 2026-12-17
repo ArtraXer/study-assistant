@@ -87,10 +87,7 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (!loggedIn) {
-      setEmail(null);
-      return;
-    }
+    if (!loggedIn) return;
 
     getMe()
       .then((user) => setEmail(user.email))
@@ -141,6 +138,8 @@ function App() {
     },
   }[tab];
 
+  const showEmail = loggedIn ? email : null;
+
   return (
     <div className="app-shell">
       <aside className="app-sidebar">
@@ -188,11 +187,13 @@ function App() {
 
         <div className="sidebar-bottom">
           <div className="profile-card">
-            <div className="profile-avatar">{email ? email[0].toUpperCase() : "·"}</div>
-          </div>
-          <div className="profile-info">
-            <p className="profile-name" title={email ?? undefined}>{email ?? "Mi cuenta"}</p>
-            <p className="profile-caption">Espacio personal</p>
+            <div className="profile-avatar">
+              {showEmail ? showEmail[0].toUpperCase() : "·"}
+            </div>
+            <div className="profile-info">
+              <p className="profile-name" title={showEmail ?? undefined}>{showEmail ?? "Mi cuenta"}</p>
+              <p className="profile-caption">Espacio personal</p>
+            </div>
           </div>
         </div>
       </aside>
