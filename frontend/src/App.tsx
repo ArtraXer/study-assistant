@@ -3,10 +3,11 @@ import { useEffect, useState } from "react";
 import { AuthForm } from "./AuthForm";
 import { DecksPage } from "./DecksPage";
 import { DocumentsPage } from "./DocumentsPage";
+import { SummaryPage } from "./SummaryPage";
 import { getToken, logout, setUnauthorizedHandler } from "./api";
 import "./App.css";
 
-type Tab = "documents" | "decks";
+type Tab = "documents" | "decks" | "summary";
 
 function BrandIcon() {
   return (
@@ -46,6 +47,15 @@ function NavIcon({ type }: { type: Tab }) {
         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
         <path d="M14 2v6h6" />
         <path d="M8 13h8M8 17h8" />
+      </svg>
+    );
+  }
+
+  if (type === "summary") {
+    return (
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 6h16M4 12h10M4 18h6" />
       </svg>
     );
   }
@@ -111,6 +121,12 @@ function App() {
       heading: "Tus mazos de estudio",
       subtitle: "Genera tarjetas y repasa utilizando repetición espaciada.",
     },
+    summary: {
+      title: "Resúmenes",
+      description: "Condensa cualquier texto en unas pocas líneas.",
+      heading: "Resume tus apuntes",
+      subtitle: "Pega un texto largo y obtén un resumen claro.",
+    },
   }[tab];
 
   return (
@@ -146,6 +162,16 @@ function App() {
             </span>
             Flashcards
           </button>
+
+          <button
+            className={`nav-item ${tab === "summary" ? "selected" : ""}`}
+            onClick={() => setTab("summary")}
+          >
+            <span className="nav-icon">
+              <NavIcon type="summary" />
+            </span>
+            Resúmenes
+          </button>
         </nav>
 
         <div className="sidebar-bottom">
@@ -179,7 +205,9 @@ function App() {
             <p>{pageInfo.subtitle}</p>
           </section>
 
-          {tab === "documents" ? <DocumentsPage /> : <DecksPage />}
+          {tab === "documents" && <DocumentsPage />}
+          {tab === "decks" && <DecksPage />}
+          {tab === "summary" && <SummaryPage />}
         </div>
       </main>
     </div>

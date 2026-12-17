@@ -178,7 +178,6 @@ Las pruebas se hicieron con el modelo local (`paraphrase-multilingual-MiniLM-L12
 - El token de sesión se guarda en localStorage: es simple, pero un fallo XSS podría leerlo. Una cookie HttpOnly sería más segura.
 - Los tokens de acceso duran 60 minutos y no hay _refresh token_ ni cierre de sesión en el servidor: al caducar hay que volver a iniciar sesión.
 - La búsqueda compara todos los fragmentos de un documento, así que no escala a colecciones enormes.
-- El frontend no tiene pantalla para resúmenes ni para la búsqueda de fragmentos; esas funciones solo están en la API.
 - La demo usa una clave de prueba de Cohere, limitada a unas 1.000 llamadas al mes, y los textos que se suben se envían a ese servicio externo.
 - La demo limita el uso de IA (30 peticiones por hora y usuario, 300 al día en total). Si se agota, hay que esperar al día siguiente.
 - La base de datos de la demo usa el plan gratuito de Neon (1 GB) y se pone en reposo tras 5 minutos sin uso, por lo que la primera consulta puede ser algo más lenta. Los textos que se suben se guardan en este servicio.
@@ -200,7 +199,7 @@ Las pruebas se hicieron con el modelo local (`paraphrase-multilingual-MiniLM-L12
 - [x] Despliegue con demo en línea
 - [x] Integración continua con GitHub Actions
 - [x] Base de datos persistente (PostgreSQL)
-- [ ] Pantalla de resúmenes y de búsqueda de fragmentos en el frontend
+- [x] Pantalla de resúmenes y de búsqueda de fragmentos en el frontend
 
 ## Licencia
 

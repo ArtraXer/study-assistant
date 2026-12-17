@@ -165,3 +165,26 @@ export const uploadDocument = (file: File) => {
         body: form,
     });
 };
+
+export interface SearchResult {
+    chunk_id: number;
+    position: number;
+    score: number;
+    content: string;
+}
+
+export const summarize = (text: string) => 
+    request<{ summary: string }>("/summarize", {
+        method: "POST",
+        body: JSON.stringify({ text }),
+    });
+
+export const searchDocument = (
+    documentId: number,
+    query: string,
+    topK: number
+) => 
+    request<SearchResult[]>(`/documents/${documentId}/search`, {
+        method: "POST",
+        body: JSON.stringify({ query, top_k: topK }),
+    });

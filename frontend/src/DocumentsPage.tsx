@@ -4,6 +4,7 @@ import { listDocuments, type DocumentInfo } from "./api";
 import { Chat } from "./Chat";
 import { DocumentUpload } from "./DocumentUpload";
 import { PdfUpload } from "./PdfUpload";
+import { FragmentSearch } from "./FragmentSearch";
 
 export function DocumentsPage() {
     const [documents, setDocuments] = useState<DocumentInfo[]>([]);
@@ -148,6 +149,11 @@ export function DocumentsPage() {
 
                     <Chat
                         key={selectedId}
+                        documentId={selectedId}
+                    />
+
+                    <FragmentSearch
+                        key={`search-${selectedId}`}
                         documentId={selectedId}
                     />
                 </div>
