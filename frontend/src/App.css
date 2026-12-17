@@ -137,11 +137,18 @@
   font-weight: 700;
 }
 
+.profile-info {
+  min-width: 0;
+}
+
 .profile-name {
   margin: 0;
   color: #e2e8f0;
   font-size: 12px;
   font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .profile-caption {

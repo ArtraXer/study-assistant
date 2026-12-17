@@ -188,3 +188,10 @@ export const searchDocument = (
         method: "POST",
         body: JSON.stringify({ query, top_k: topK }),
     });
+
+export interface CurrentUser {
+    id: number;
+    email: string;
+}
+
+export const getMe = () => request<CurrentUser>("/auth/me");

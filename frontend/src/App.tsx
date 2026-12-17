@@ -4,7 +4,7 @@ import { AuthForm } from "./AuthForm";
 import { DecksPage } from "./DecksPage";
 import { DocumentsPage } from "./DocumentsPage";
 import { SummaryPage } from "./SummaryPage";
-import { getToken, logout, setUnauthorizedHandler } from "./api";
+import { getMe, getToken, logout, setUnauthorizedHandler } from "./api";
 import "./App.css";
 
 type Tab = "documents" | "decks" | "summary";
@@ -78,12 +78,24 @@ function NavIcon({ type }: { type: Tab }) {
 }
 
 function App() {
+  const [email, setEmail] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("documents");
   const [loggedIn, setLoggedIn] = useState(() => getToken() !== null);
 
   useEffect(() => {
     setUnauthorizedHandler(() => setLoggedIn(false));
   }, []);
+
+  useEffect(() => {
+    if (!loggedIn) {
+      setEmail(null);
+      return;
+    }
+
+    getMe()
+      .then((user) => setEmail(user.email))
+      .catch(() => setEmail(null));
+  }, [loggedIn]);
 
   function handleLogout() {
     logout();
@@ -176,11 +188,11 @@ function App() {
 
         <div className="sidebar-bottom">
           <div className="profile-card">
-            <div className="profile-avatar">S</div>
-            <div>
-              <p className="profile-name">Mi cuenta</p>
-              <p className="profile-caption">Espacio personal</p>
-            </div>
+            <div className="profile-avatar">{email ? email[0].toUpperCase() : "·"}</div>
+          </div>
+          <div className="profile-info">
+            <p className="profile-name" title={email ?? undefined}>{email ?? "Mi cuenta"}</p>
+            <p className="profile-caption">Espacio personal</p>
           </div>
         </div>
       </aside>
