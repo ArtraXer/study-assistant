@@ -24,7 +24,7 @@ Aplicación que convierte tus apuntes en material de estudio: resúmenes, flashc
 flowchart LR
     A[Texto o PDF] --> B[División en fragmentos]
     B --> C[Embeddings]
-    C --> D[(SQLite)]
+    C --> D[(Base de datos)]
     Q[Pregunta] --> E[Embedding de la pregunta]
     E --> F[Similitud del coseno]
     D --> F
@@ -97,7 +97,8 @@ Edita `backend/.env`:
 | `EMBEDDING_PROVIDER` | `local` (por defecto) calcula los embeddings en tu máquina con `fastembed`. `cohere` los pide a la API de Cohere y requiere `COHERE_API_KEY`. |
 | `EMBEDDING_MODEL`    | Opcional. Modelo multilingüe de fastembed para el modo `local`. Por defecto, `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`.   |
 | `COHERE_API_KEY`     | Tu clave de la API de Cohere. Nunca se sube al repositorio.                                                                                   |
-| `DATABASE_URL`       | Opcional. Por defecto, utiliza SQLite en local.                                                                                               |
+| `DATABASE_URL`       | Opcional. Por defecto, SQLite local. En producción, la URL de PostgreSQL (por ejemplo, la de Neon). Nunca se sube al repositorio.             |
+| `CORS_ORIGINS`       | Opcional. Direcciones del frontend permitidas, separadas por comas. Por defecto, `http://localhost:5173`.                                     |
 
 ## Probarlo en un minuto
 
@@ -145,7 +146,7 @@ Las pruebas no llaman a Groq ni descargan modelos: la lógica propia (división 
 ## Decisiones técnicas
 
 - **Groq y fastembed en lugar de APIs de pago.** El proyecto se puede ejecutar completo sin gastar dinero. El inconveniente es el límite de peticiones del nivel gratuito, que la API devuelve como un error 429 claro.
-- **Embeddings en SQLite con NumPy, sin base de datos vectorial.** A la escala de unos apuntes, comparar los vectores de un documento es instantáneo. Si el proyecto migra a PostgreSQL, el siguiente paso natural es pgvector.
+- **Embeddings guardados como bytes y comparados con NumPy, sin extensión vectorial.** A la escala de unos apuntes, comparar los vectores de un documento es instantáneo. Con colecciones grandes, el paso natural sería `pgvector` en PostgreSQL.
 - **Salida del modelo validada.** Las flashcards se piden como JSON y se validan con Pydantic antes de guardarlas. Si el modelo devuelve algo mal formado, la API responde con un error controlado, no con datos corruptos.
 - **Errores de Groq centralizados.** Un único módulo traduce los fallos del proveedor a respuestas HTTP (429 y 502), y los endpoints quedan sin `try/except` repetidos.
 - **SM-2 como función pura.** El algoritmo no depende de la base de datos, y por eso tiene sus propias pruebas unitarias.
@@ -168,6 +169,7 @@ Probé el chat con el PDF de `docs/ejemplo` y con apuntes propios, con tres tipo
 | La misma pregunta con otras palabras        | Misma respuesta: la búsqueda funciona por significado |
 
 Es una evaluación manual sobre un solo documento, no un benchmark. Una mejora pendiente es automatizarla con un conjunto fijo de preguntas.
+
 Las pruebas se hicieron con el modelo local (`paraphrase-multilingual-MiniLM-L12-v2`). La demo desplegada usa embeddings de Cohere.
 
 ## Limitaciones conocidas
